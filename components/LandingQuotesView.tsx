@@ -69,12 +69,11 @@ export const LandingQuotesView: React.FC = () => {
       {/* Encabezado */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <span className="text-[10px] uppercase font-bold text-gold tracking-widest block mb-1">
-            Solicitudes Web en Vivo
-          </span>
-          <LuxuryHeading className="!text-2xl md:!text-3xl">Landing Cotizaciones</LuxuryHeading>
-          <p className="text-slate-400 text-xs mt-1">
-            Todas las solicitudes enviadas desde el formulario de la página principal con respuesta directa por llamada o WhatsApp.
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1F1F23]">
+            Solicitudes de Cotización
+          </h1>
+          <p className="text-xs sm:text-sm mt-1 text-[#7A766E]">
+            Cotizaciones enviadas desde la página web
           </p>
         </div>
       </div>

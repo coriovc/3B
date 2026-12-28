@@ -257,17 +257,13 @@ export const ClientsView: React.FC = () => {
       {!selectedClientDetail && (
         <>
           {/* Barra superior con Título y Botón Agregar Cliente */}
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/[0.02] p-6 rounded-3xl border border-gold/15 liquid-glass">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gold/10 border-gold/30 text-gold text-xs font-semibold uppercase tracking-widest mb-1.5">
-            <Icons.Users size={14} />
-            <span>Directorio de Clientes</span>
-          </div>
-          <LuxuryHeading className="!text-3xl text-white">
-            Cartera de Clientes & Empresas
-          </LuxuryHeading>
-          <p className="text-slate-400 text-xs sm:text-sm mt-1 font-light">
-            Administra contactos, preferencias de decoración, presupuestos e historial de eventos.
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1F1F23]">
+            Gestión de Clientes
+          </h1>
+          <p className="text-xs sm:text-sm mt-1 text-[#7A766E]">
+            Directorio de clientes, preferencias y presupuestos
           </p>
         </div>
 

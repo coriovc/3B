@@ -488,6 +488,15 @@ const MasterCalendar: React.FC = () => {
 
   return (
     <div className="space-y-5 font-sans">
+      <div className="staff-fade-up">
+        <h1 className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${ui.heading}`}>
+          Calendario de Eventos
+        </h1>
+        <p className={`text-xs sm:text-sm mt-1 ${ui.muted}`}>
+          Disponibilidad de fechas y cronograma en vivo
+        </p>
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* COLUMNA IZQUIERDA (5 cols): CALENDARIO ESTILO IMAGEN + EVENTOS DEL DÍA */}
         <div className={`lg:col-span-5 rounded-[32px] p-5 sm:p-6 ${ui.card} staff-fade-up space-y-5`}>
@@ -2070,8 +2079,12 @@ const InvoicesView: React.FC = () => {
     <div className="space-y-6 animate-fade-in-up">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <LuxuryHeading className="!text-2xl">RECIBOción y Cobranza</LuxuryHeading>
-          <p className="text-xs text-slate-400 mt-1">Cotizaciones aprobadas y registro de pagos en USD / Bolívares</p>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1F1F23]">
+            Recibos y Cobranza
+          </h1>
+          <p className="text-xs sm:text-sm mt-1 text-[#7A766E]">
+            Cotizaciones aprobadas y registro de pagos en USD / Bolívares
+          </p>
         </div>
         <div className="flex items-center gap-2 px-3.5 py-2 rounded-2xl liquid-glass text-xs">
           <MaterialIcon name="currency_exchange" size={16} className="text-gold" />
@@ -3351,6 +3364,7 @@ const Dashboard: React.FC = () => {
             <Route path="/events/new" element={<CreateEvent />} />
             <Route path="/events/edit/:id" element={<CreateEvent />} />
             <Route path="/calendar" element={<MasterCalendar />} />
+            <Route path="/financial" element={<PlaceholderPage title="Gestión Financiera" subtitle="Control de ingresos, egresos y flujo de caja" />} />
             <Route path="/inventario" element={<InventoryView />} />
             <Route path="/ajustes" element={<SettingsView />} />
             <Route path="*" element={<PlaceholderPage title="Módulo Operativo" />} />
@@ -3361,11 +3375,20 @@ const Dashboard: React.FC = () => {
   );
 };
 
-const PlaceholderPage: React.FC<{ title: string }> = ({ title }) => (
-  <div className="flex flex-col items-center justify-center h-[60vh] text-center staff-fade-up">
-    <Icons.Construction size={56} className="text-[#FACC15] mb-4" />
-    <h2 className="text-2xl font-bold mb-2">{title}</h2>
-    <p className="text-sm opacity-70">Esta sección está completamente sincronizada con la base de datos central.</p>
+const PlaceholderPage: React.FC<{ title: string; subtitle?: string }> = ({
+  title,
+  subtitle = 'Módulo sincronizado en tiempo real con la base de datos central',
+}) => (
+  <div className="space-y-6 staff-fade-up">
+    <div>
+      <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1F1F23]">{title}</h1>
+      <p className="text-xs sm:text-sm mt-1 text-[#7A766E]">{subtitle}</p>
+    </div>
+    <div className="flex flex-col items-center justify-center h-[48vh] text-center bg-white rounded-[28px] p-8 ring-1 ring-black/[0.05]">
+      <Icons.Construction size={52} className="text-[#FACC15] mb-3" />
+      <h2 className="text-lg font-bold mb-1 text-[#1F1F23]">{title}</h2>
+      <p className="text-xs text-[#7A766E]">Esta sección está completamente sincronizada con la base de datos central.</p>
+    </div>
   </div>
 );
 

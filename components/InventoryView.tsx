@@ -137,18 +137,13 @@ export const InventoryView: React.FC = () => {
   return (
     <div className="space-y-5 font-sans">
       {/* Cabecera */}
-      <div
-        className={`rounded-[26px] p-5 sm:p-6 ${ui.card} staff-fade-up flex flex-col lg:flex-row lg:items-center justify-between gap-4`}
-      >
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 staff-fade-up">
         <div>
-          <span className="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#FACC15] text-[#1F1F23]">
-            Almacén Central 3B
-          </span>
-          <h1 className={`text-xl sm:text-2xl font-bold mt-2 ${ui.heading}`}>
+          <h1 className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${ui.heading}`}>
             Inventario Principal
           </h1>
-          <p className={`text-xs sm:text-sm mt-0.5 ${ui.muted}`}>
-            Telas, parabanes, cubiertos, mobiliario y control de stock en tiempo real
+          <p className={`text-xs sm:text-sm mt-1 ${ui.muted}`}>
+            Control de telas, mobiliario y stock en almacén
           </p>
         </div>
 

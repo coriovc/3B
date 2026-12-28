@@ -286,12 +286,11 @@ export const SettingsView: React.FC = () => {
       {/* Cabecera */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <span className="text-[10px] uppercase font-bold text-gold tracking-widest block mb-1">
-            Configuración Central
-          </span>
-          <LuxuryHeading className="!text-2xl md:!text-3xl">Ajustes del Sistema</LuxuryHeading>
-          <p className="text-slate-400 text-xs mt-1">
-            Administra el equipo operativo, usuarios con privilegios, apariencia visual y mantenimiento de la base de datos.
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1F1F23]">
+            Ajustes del Sistema
+          </h1>
+          <p className="text-xs sm:text-sm mt-1 text-[#7A766E]">
+            Equipo operativo, usuarios, apariencia y base de datos
           </p>
         </div>
       </div>
