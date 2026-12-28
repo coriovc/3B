@@ -18,6 +18,7 @@ import { LandingQuotesView } from '../components/LandingQuotesView';
 import { InvoicePDFPreviewModal } from '../components/InvoicePDFPreviewModal';
 import { EventDetailModal } from '../components/EventDetailModal';
 import { ThemeToggle } from '../components/ThemeToggle';
+import { useTheme } from '../components/ThemeContext';
 import { MaterialIcon } from '../components/MaterialIcon';
 import logoImg from '../img/LOGO.png';
 import { 
@@ -1728,10 +1729,12 @@ const InvoicesView: React.FC = () => {
 
 // --- OVERVIEW COMPONENT CON DATOS REALES, GRÁFICAS Y CALENDARIO DE PRÓXIMOS EVENTOS ---
 
-const Overview: React.FC = () => {
+const Overview: React.FC<{ isDarkBento?: boolean }> = ({ isDarkBento = false }) => {
   const navigate = useNavigate();
   const [summary, setSummary] = useState(getDashboardSummary());
   const [currentCalendarMonth, setCurrentCalendarMonth] = useState(new Date());
+  const [eventFilter, setEventFilter] = useState<'Todos' | 'Confirmed' | 'Pending'>('Todos');
+  const [activeMetricIdx, setActiveMetricIdx] = useState(0);
 
   const refreshSummary = () => {
     setSummary(getDashboardSummary());
@@ -1743,7 +1746,6 @@ const Overview: React.FC = () => {
     return () => window.removeEventListener(DB_CHANGE_EVENT, refreshSummary);
   }, []);
 
-  // Días del mes para el mini calendario interactivo
   const daysInMonth = (year: number, month: number) => new Date(year, month + 1, 0).getDate();
   const firstDayOfMonth = (year: number, month: number) => new Date(year, month, 1).getDay();
   const totalDays = daysInMonth(currentCalendarMonth.getFullYear(), currentCalendarMonth.getMonth());
@@ -1754,7 +1756,6 @@ const Overview: React.FC = () => {
   const prevMonth = () => setCurrentCalendarMonth(new Date(yearNum, currentCalendarMonth.getMonth() - 1, 1));
   const nextMonth = () => setCurrentCalendarMonth(new Date(yearNum, currentCalendarMonth.getMonth() + 1, 1));
 
-  // Eventos mapeados por fecha YYYY-MM-DD
   const eventsByDate = useMemo(() => {
     const map: Record<string, EventItem[]> = {};
     summary.upcomingEvents.forEach(e => {
@@ -1764,210 +1765,187 @@ const Overview: React.FC = () => {
     return map;
   }, [summary.upcomingEvents]);
 
+  const filteredUpcoming = useMemo(() => {
+    if (eventFilter === 'Todos') return summary.upcomingEvents;
+    return summary.upcomingEvents.filter(e => e.status === eventFilter);
+  }, [summary.upcomingEvents, eventFilter]);
+
+  const nextEvent = summary.upcomingEvents[0];
+
+  const userStr = typeof window !== 'undefined' ? localStorage.getItem('3b_user') : null;
+  const userName = userStr ? (JSON.parse(userStr)?.name || 'Equipo 3B') : 'Equipo 3B';
+
+  const spotlightSlides = [
+    {
+      title: 'Ingresos Totales',
+      subtitle: 'Cobrado y Aprobado',
+      value: formatCurrency(summary.totalIncome),
+      badge: 'Activo',
+      route: '/dashboard/financial',
+    },
+    {
+      title: 'Utilidad Neta',
+      subtitle: 'Balance General Actual',
+      value: formatCurrency(summary.netProfit),
+      badge: 'En tiempo real',
+      route: '/dashboard/financial',
+    },
+    {
+      title: 'Cotizaciones Aprobadas',
+      subtitle: `${summary.approvedQuotesCount} propuestas cerradas`,
+      value: formatCurrency(summary.approvedQuotesTotal),
+      badge: 'Aprobado',
+      route: '/dashboard/quotations',
+    },
+  ];
+  const currentSlide = spotlightSlides[activeMetricIdx % spotlightSlides.length];
+
+  const b = {
+    card: isDarkBento
+      ? 'bg-[#1C1C21] ring-1 ring-white/[0.08] shadow-[0_14px_34px_-14px_rgba(0,0,0,0.55)]'
+      : 'bg-white ring-1 ring-[#1F1F23]/[0.05] shadow-[0_8px_28px_-10px_rgba(31,31,35,0.07)]',
+    inner: isDarkBento
+      ? 'bg-[#25252B] ring-1 ring-white/[0.05]'
+      : 'bg-[#F7F4ED] ring-1 ring-[#1F1F23]/[0.04]',
+    heading: isDarkBento ? 'text-white' : 'text-[#1F1F23]',
+    muted: isDarkBento ? 'text-[#A1A1AA]' : 'text-[#7A766E]',
+    darkPill: isDarkBento ? 'bg-[#FACC15] text-[#1F1F23]' : 'bg-[#1F1F23] text-white',
+  };
+
   return (
-    <div className="space-y-8 animate-fade-in-up">
-      {/* TARJETAS CON MÉTRICAS PRINCIPALES DECORATIVAS Y FINANCIERAS */}
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
-        {/* Ingresos */}
-        <GlassCard className="p-4 flex flex-col justify-between border-emerald-500/20 hover:border-emerald-500/50 hover:scale-[1.02] transition-all">
-          <div className="flex items-center justify-between">
-            <span className="text-slate-400 text-[10px] uppercase tracking-widest font-bold">Ingresos</span>
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
-              <Icons.TrendingUp size={16} />
-            </div>
-          </div>
-          <div className="mt-3">
-            <h3 className="text-xl font-bold text-emerald-400">{formatCurrency(summary.totalIncome)}</h3>
-            <p className="text-[10px] text-slate-500 mt-0.5">Cobrado y Aprobado</p>
-          </div>
-        </GlassCard>
-
-        {/* Gastos */}
-        <GlassCard className="p-4 flex flex-col justify-between border-rose-500/20 hover:border-rose-500/50 hover:scale-[1.02] transition-all">
-          <div className="flex items-center justify-between">
-            <span className="text-slate-400 text-[10px] uppercase tracking-widest font-bold">Gastos</span>
-            <div className="w-8 h-8 rounded-lg bg-rose-500/10 text-rose-400 flex items-center justify-center">
-              <Icons.TrendingDown size={16} />
-            </div>
-          </div>
-          <div className="mt-3">
-            <h3 className="text-xl font-bold text-rose-400">{formatCurrency(summary.totalExpenses)}</h3>
-            <p className="text-[10px] text-slate-500 mt-0.5">Proveedores y Nómina</p>
-          </div>
-        </GlassCard>
-
-        {/* Clientes */}
-        <GlassCard 
-          onClick={() => navigate('/dashboard/clients')}
-          className="p-4 flex flex-col justify-between border-purple-500/20 hover:border-purple-500/50 hover:scale-[1.02] transition-all cursor-pointer"
+    <div className="space-y-5 font-sans">
+      {/* =====================================================================
+          FILA 1 DEL BENTO: BIENVENIDA + PULSO EN VIVO (8) | AGENDA (4)
+         ===================================================================== */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Bienvenida y Pulso Financiero */}
+        <div
+          className={`lg:col-span-8 rounded-[26px] p-5 sm:p-6 ${b.card} staff-fade-up flex flex-col justify-between gap-4`}
+          style={{ animationDelay: '40ms' }}
         >
-          <div className="flex items-center justify-between">
-            <span className="text-slate-400 text-[10px] uppercase tracking-widest font-bold">Clientes</span>
-            <div className="w-8 h-8 rounded-lg bg-purple-500/10 text-purple-400 flex items-center justify-center">
-              <Icons.Users size={16} />
-            </div>
-          </div>
-          <div className="mt-3">
-            <h3 className="text-xl font-bold text-white">{summary.totalClients}</h3>
-            <p className="text-[10px] text-purple-400 mt-0.5">Ver Directorio →</p>
-          </div>
-        </GlassCard>
-
-        {/* Empleados */}
-        <GlassCard className="p-4 flex flex-col justify-between border-blue-500/20 hover:border-blue-500/50 hover:scale-[1.02] transition-all">
-          <div className="flex items-center justify-between">
-            <span className="text-slate-400 text-[10px] uppercase tracking-widest font-bold">Staff / Empleados</span>
-            <div className="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center">
-              <Icons.UserCheck size={16} />
-            </div>
-          </div>
-          <div className="mt-3">
-            <h3 className="text-xl font-bold text-white">{summary.totalEmployees}</h3>
-            <p className="text-[10px] text-slate-500 mt-0.5">Equipo en Operaciones</p>
-          </div>
-        </GlassCard>
-
-        {/* Eventos */}
-        <GlassCard 
-          onClick={() => navigate('/dashboard/events')}
-          className="p-4 flex flex-col justify-between border-gold/20 hover:border-gold/50 hover:scale-[1.02] transition-all cursor-pointer"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-slate-400 text-[10px] uppercase tracking-widest font-bold">Eventos</span>
-            <div className="w-8 h-8 rounded-lg bg-gold/10 text-gold flex items-center justify-center">
-              <Icons.Sparkles size={16} />
-            </div>
-          </div>
-          <div className="mt-3">
-            <h3 className="text-xl font-bold text-gold">{summary.totalEvents}</h3>
-            <p className="text-[10px] text-slate-400 mt-0.5">{summary.confirmedEventsCount} Confirmados</p>
-          </div>
-        </GlassCard>
-
-        {/* Cotizaciones Aprobadas */}
-        <GlassCard 
-          onClick={() => navigate('/dashboard/quotations')}
-          className="p-4 flex flex-col justify-between border-amber-500/20 hover:border-amber-500/50 hover:scale-[1.02] transition-all cursor-pointer"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-slate-400 text-[10px] uppercase tracking-widest font-bold">Cotizaciones Aprobadas</span>
-            <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center">
-              <Icons.CheckCircle2 size={16} />
-            </div>
-          </div>
-          <div className="mt-3">
-            <h3 className="text-xl font-bold text-amber-400">{summary.approvedQuotesCount}</h3>
-            <p className="text-[10px] text-slate-400 mt-0.5">{formatCurrency(summary.approvedQuotesTotal)}</p>
-          </div>
-        </GlassCard>
-      </div>
-
-      {/* FILA DE GRÁFICAS: INGRESOS VS GASTOS & DISTRIBUCIÓN DE EVENTOS */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Gráfica Ingresos vs Gastos vs Utilidad */}
-        <GlassCard className="lg:col-span-2 p-6 flex flex-col justify-between">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <div className="flex items-center gap-2">
-                <Icons.BarChart3 size={18} className="text-gold" />
-                <h3 className="luxury-font text-lg font-bold text-white">Evolución Financiera (Ingresos vs Gastos)</h3>
+              <h1 className={`text-xl sm:text-2xl font-bold tracking-tight ${b.heading}`}>
+                Hola, {userName} 👋
+              </h1>
+              <p className={`text-xs sm:text-sm mt-0.5 ${b.muted}`}>
+                Resumen general de ingresos, eventos y clientes en tiempo real
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={() => navigate('/dashboard/quotations/new')}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all hover:-translate-y-0.5 ${b.inner} ${b.heading}`}
+              >
+                + Nueva Cotización
+              </button>
+              <button
+                onClick={() => navigate('/dashboard/clients/new')}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all hover:-translate-y-0.5 ${b.inner} ${b.heading}`}
+              >
+                + Nuevo Cliente
+              </button>
+            </div>
+          </div>
+
+          {/* Barra estilo reproductor con métrica en vivo */}
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-stretch">
+            <div
+              onClick={() => navigate(currentSlide.route)}
+              className={`sm:col-span-8 rounded-2xl p-3.5 ${b.inner} flex items-center justify-between gap-3 cursor-pointer transition-all duration-300 hover:-translate-y-0.5`}
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${b.darkPill}`}>
+                  <Icons.TrendingUp size={18} />
+                </div>
+                <div className="min-w-0">
+                  <div className={`text-xs font-medium truncate ${b.muted}`}>
+                    {currentSlide.title} • {currentSlide.subtitle}
+                  </div>
+                  <div className={`text-lg font-extrabold tracking-tight truncate ${b.heading}`}>
+                    {currentSlide.value}
+                  </div>
+                </div>
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">Seguimiento mensual de ventas, gastos de producción y utilidad neta</p>
+
+              {/* Barras animadas */}
+              <div className="hidden md:flex items-center gap-1 h-6 px-2">
+                {[0.5, 0.9, 0.65, 1, 0.7, 0.85, 0.55, 0.95, 0.6, 0.8].map((h, i) => (
+                  <span
+                    key={i}
+                    className={`w-1 rounded-full staff-wave-bar ${
+                      isDarkBento ? 'bg-[#FACC15]' : 'bg-[#1F1F23]'
+                    }`}
+                    style={{
+                      height: `${Math.round(h * 20)}px`,
+                      animationDelay: `${i * 0.12}s`,
+                    }}
+                  />
+                ))}
+              </div>
+
+              <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#FACC15] text-[#1F1F23] shrink-0">
+                {currentSlide.badge}
+              </span>
             </div>
-            <div className="text-right">
-              <span className="text-xs text-slate-400 block font-light">Utilidad Neta Actual</span>
-              <span className="text-lg font-bold text-emerald-400">{formatCurrency(summary.netProfit)}</span>
+
+            <div className="sm:col-span-4 grid grid-cols-2 gap-3">
+              <button
+                onClick={() =>
+                  setActiveMetricIdx((prev) => (prev - 1 + spotlightSlides.length) % spotlightSlides.length)
+                }
+                className={`rounded-2xl p-3 ${b.inner} flex flex-col items-center justify-center gap-1 transition-all duration-300 hover:-translate-y-0.5`}
+              >
+                <Icons.Rewind size={15} className={b.heading} />
+                <span className={`text-[11px] font-semibold ${b.muted}`}>Anterior</span>
+              </button>
+
+              <button
+                onClick={() => setActiveMetricIdx((prev) => (prev + 1) % spotlightSlides.length)}
+                className={`rounded-2xl p-3 ${b.inner} flex flex-col items-center justify-center gap-1 transition-all duration-300 hover:-translate-y-0.5`}
+              >
+                <Icons.FastForward size={15} className={b.heading} />
+                <span className={`text-[11px] font-semibold ${b.muted}`}>Siguiente</span>
+              </button>
             </div>
           </div>
+        </div>
 
-          <div className="h-72 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={summary.monthlyData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="ingresosGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#C5A059" stopOpacity={0.4}/>
-                    <stop offset="95%" stopColor="#C5A059" stopOpacity={0.0}/>
-                  </linearGradient>
-                  <linearGradient id="gastosGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#f87171" stopOpacity={0.3}/>
-                    <stop offset="95%" stopColor="#f87171" stopOpacity={0.0}/>
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} />
-                <YAxis stroke="#94a3b8" fontSize={11} tickFormatter={(val) => `$${val / 1000}k`} />
-                <Tooltip 
-                  contentStyle={{ backgroundColor: '#080d1a', border: '1px solid #C5A059', borderRadius: '14px', fontSize: '12px' }} 
-                  formatter={(value: any) => [formatCurrency(Number(value)), '']}
-                />
-                <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
-                <Area type="monotone" dataKey="ingresos" name="Ingresos" stroke="#C5A059" strokeWidth={3} fillOpacity={1} fill="url(#ingresosGrad)" />
-                <Area type="monotone" dataKey="gastos" name="Gastos" stroke="#f87171" strokeWidth={2} fillOpacity={1} fill="url(#gastosGrad)" />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </GlassCard>
-
-        {/* Gráfica Distribución de Eventos por Temática */}
-        <GlassCard className="p-6 flex flex-col justify-between">
-          <div className="mb-4">
-            <div className="flex items-center gap-2">
-              <Icons.PieChart size={18} className="text-gold" />
-              <h3 className="luxury-font text-lg font-bold text-white">Eventos por Temática</h3>
-            </div>
-            <p className="text-xs text-slate-400 mt-0.5">Demanda por tipo de celebración</p>
-          </div>
-
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={summary.eventDistribution} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} />
-                <YAxis stroke="#94a3b8" fontSize={11} allowDecimals={false} />
-                <Tooltip 
-                  contentStyle={{ backgroundColor: '#080d1a', border: '1px solid #C5A059', borderRadius: '12px', fontSize: '12px' }} 
-                  formatter={(val: any) => [`${val} Eventos`, 'Cantidad']}
-                />
-                <Bar dataKey="count" fill="#C5A059" radius={[8, 8, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-
-          <div className="mt-4 pt-3 border-t border-gold/[0.08] flex items-center justify-between text-xs text-slate-400">
-            <span>Total en portafolio</span>
-            <span className="font-bold text-gold">{summary.totalEvents} celebraciones</span>
-          </div>
-        </GlassCard>
-      </div>
-
-      {/* CALENDARIO DE LOS PRÓXIMOS EVENTOS */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Calendario mensual interactivo */}
-        <GlassCard className="p-6 space-y-4">
+        {/* Mini Calendario Mensual & Próximo Evento */}
+        <div
+          className={`lg:col-span-4 rounded-[26px] p-5 sm:p-6 ${b.card} staff-fade-up flex flex-col justify-between gap-3`}
+          style={{ animationDelay: '100ms' }}
+        >
           <div className="flex items-center justify-between">
-            <div>
-              <span className="text-[10px] uppercase font-bold text-gold tracking-widest block">Agenda</span>
-              <h4 className="luxury-font text-xl font-bold text-white capitalize">{monthName} {yearNum}</h4>
-            </div>
-            <div className="flex gap-1.5">
-              <button onClick={prevMonth} className="w-8 h-8 rounded-lg liquid-glass flex items-center justify-center text-slate-300 hover:text-gold">
-                <Icons.ChevronLeft size={16} />
+            <h2 className={`text-base font-bold capitalize ${b.heading}`}>
+              {monthName} {yearNum}
+            </h2>
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={prevMonth}
+                className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors ${b.inner} ${b.heading}`}
+              >
+                <Icons.ChevronLeft size={14} />
               </button>
-              <button onClick={nextMonth} className="w-8 h-8 rounded-lg liquid-glass flex items-center justify-center text-slate-300 hover:text-gold">
-                <Icons.ChevronRight size={16} />
+              <button
+                onClick={nextMonth}
+                className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors ${b.inner} ${b.heading}`}
+              >
+                <Icons.ChevronRight size={14} />
               </button>
             </div>
           </div>
 
-          {/* Días de la semana */}
-          <div className="grid grid-cols-7 text-center text-[10px] font-bold uppercase text-slate-500 py-1 border-b border-gold/[0.08]">
-            {['D', 'L', 'M', 'M', 'J', 'V', 'S'].map((d, i) => <div key={i}>{d}</div>)}
+          <div className="grid grid-cols-7 text-center text-[10px] font-semibold uppercase">
+            {['D', 'L', 'M', 'M', 'J', 'V', 'S'].map((d, i) => (
+              <div key={i} className={`py-1 ${b.muted}`}>{d}</div>
+            ))}
           </div>
 
-          {/* Grid de días */}
-          <div className="grid grid-cols-7 gap-1">
+          <div className="grid grid-cols-7 gap-1 text-center">
             {Array.from({ length: startOffset }).map((_, i) => (
-              <div key={`empty-${i}`} className="h-8 opacity-10" />
+              <div key={`empty-${i}`} className="h-7" />
             ))}
             {Array.from({ length: totalDays }).map((_, i) => {
               const day = i + 1;
@@ -1978,151 +1956,372 @@ const Overview: React.FC = () => {
               return (
                 <div
                   key={day}
-                  className={`h-9 rounded-xl flex flex-col items-center justify-center relative cursor-pointer transition-all ${
-                    isToday ? 'bg-gold text-black font-bold shadow-md' :
-                    hasEvents ? 'bg-gold/15 text-gold font-bold border border-gold/40' :
-                    'hover:bg-white/5 text-slate-300'
+                  onClick={() => navigate('/dashboard/calendar')}
+                  className={`h-7 w-7 mx-auto rounded-full flex items-center justify-center text-[11px] font-bold cursor-pointer transition-all ${
+                    isToday || hasEvents
+                      ? 'bg-[#FACC15] text-[#1F1F23] shadow-sm scale-105'
+                      : `${b.muted} hover:bg-black/5`
                   }`}
                 >
-                  <span className="text-xs">{day}</span>
-                  {hasEvents && !isToday && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-gold absolute bottom-1" />
-                  )}
+                  {day}
                 </div>
               );
             })}
           </div>
 
-          <div className="pt-2 border-t border-gold/[0.08] flex items-center justify-between text-xs text-slate-400">
-            <span className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-gold" />
-              <span>Días con evento</span>
-            </span>
-            <button 
+          {nextEvent ? (
+            <button
+              onClick={() => navigate('/dashboard/events')}
+              className={`w-full text-left rounded-2xl p-2.5 ${b.inner} flex items-center justify-between gap-2 transition-all hover:-translate-y-0.5`}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <Icons.Calendar size={14} className={b.heading} />
+                <div className="min-w-0">
+                  <div className={`text-xs font-bold truncate ${b.heading}`}>{nextEvent.title}</div>
+                  <div className={`text-[10px] flex items-center gap-1.5 truncate ${b.muted}`}>
+                    <span>{nextEvent.date}</span>
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#FACC15]" />
+                    <span className="truncate">{nextEvent.theme}</span>
+                  </div>
+                </div>
+              </div>
+              <Icons.ChevronRight size={14} className={b.muted} />
+            </button>
+          ) : (
+            <button
               onClick={() => navigate('/dashboard/calendar')}
-              className="text-gold hover:underline text-xs font-semibold"
+              className={`text-xs font-semibold text-center ${b.muted} hover:underline`}
             >
               Ver calendario completo →
             </button>
-          </div>
-        </GlassCard>
-
-        {/* Lista de Próximos Eventos Inmediatos */}
-        <GlassCard className="lg:col-span-2 p-6 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <Icons.CalendarCheck size={20} className="text-gold" />
-                <h3 className="luxury-font text-lg font-bold text-white">Próximos Eventos Agendados</h3>
-              </div>
-              <GoldButton 
-                onClick={() => navigate('/dashboard/events/new')}
-                className="text-xs py-2 px-4 flex items-center gap-1.5"
-              >
-                <Icons.Plus size={14} /> Planificar Evento
-              </GoldButton>
-            </div>
-
-            <div className="space-y-3">
-              {summary.upcomingEvents.length === 0 ? (
-                <p className="text-slate-500 text-xs py-8 text-center">No hay eventos próximos en agenda.</p>
-              ) : (
-                summary.upcomingEvents.slice(0, 4).map((evt) => (
-                  <div 
-                    key={evt.id}
-                    onClick={() => navigate('/dashboard/events')}
-                    className="p-4 rounded-2xl bg-white/[0.03] hover:bg-white/[0.06] border border-gold/[0.08] hover:border-gold/30 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer group"
-                  >
-                    <div className="flex items-center gap-3.5">
-                      <div className="w-11 h-11 rounded-xl bg-gold/15 border border-gold/30 text-gold flex items-center justify-center font-bold text-sm flex-shrink-0 group-hover:scale-105 transition-transform">
-                        <Icons.Sparkles size={20} />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2 mb-0.5">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-gold">
-                            {evt.theme}
-                          </span>
-                          <span className="text-xs text-slate-500">•</span>
-                          <span className="text-xs text-slate-400 font-mono flex items-center gap-1">
-                            <Icons.Calendar size={12} className="text-gold" />
-                            {evt.date}
-                          </span>
-                        </div>
-                        <h4 className="font-bold text-white text-sm group-hover:text-gold transition-colors">
-                          {evt.title}
-                        </h4>
-                        <p className="text-xs text-slate-400 font-light mt-0.5 flex items-center gap-1">
-                          <Icons.MapPin size={11} className="text-gold" />
-                          <span>{evt.location}</span>
-                          <span className="mx-1">•</span>
-                          <span>Cliente: <strong className="text-slate-200">{evt.clientName}</strong></span>
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center sm:flex-col items-end justify-between gap-1 border-t sm:border-t-0 pt-2 sm:pt-0 border-gold/[0.08]">
-                      <span className="text-sm font-bold text-gold">{formatCurrency(evt.budget)}</span>
-                      <Badge status={evt.status} />
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-
-          <div className="mt-4 pt-3 border-t border-gold/[0.08] flex items-center justify-between text-xs text-slate-400">
-            <span>Total de eventos confirmados: <strong>{summary.confirmedEventsCount}</strong></span>
-            <button 
-              onClick={() => navigate('/dashboard/events')} 
-              className="text-gold hover:underline font-semibold"
-            >
-              Administrar todos los eventos ({summary.totalEvents}) →
-            </button>
-          </div>
-        </GlassCard>
+          )}
+        </div>
       </div>
 
-      {/* HERRAMIENTAS DE BASE DE DATOS LOCAL Y EXPORTACIÓN A WEB */}
-      <div className="p-6 rounded-3xl bg-gradient-to-r from-gold/10 via-white/[0.02] to-transparent border border-gold/30 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Icons.Database size={18} className="text-gold" />
-            <h4 className="luxury-font text-lg font-bold text-white">Base de Datos Local & Despliegue Web</h4>
+      {/* =====================================================================
+          FILA 2 DEL BENTO: GRÁFICA FINANCIERA (5) | 3 KPIS APILADOS (3) | EVENTOS (4)
+         ===================================================================== */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Evolución Financiera */}
+        <div
+          className={`lg:col-span-5 rounded-[26px] p-5 sm:p-6 ${b.card} staff-fade-up flex flex-col justify-between gap-4`}
+          style={{ animationDelay: '160ms' }}
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h2 className={`text-base sm:text-lg font-bold ${b.heading}`}>
+                Evolución Financiera
+              </h2>
+              <p className={`text-xs ${b.muted}`}>
+                Ingresos ({formatCurrency(summary.totalIncome)}) vs Gastos ({formatCurrency(summary.totalExpenses)})
+              </p>
+            </div>
+            <button
+              onClick={() => navigate('/dashboard/financial')}
+              title="Ver Finanzas"
+              className={`w-9 h-9 rounded-full flex items-center justify-center transition-all hover:scale-105 ${b.inner} ${b.heading}`}
+            >
+              <Icons.ArrowUpRight size={16} />
+            </button>
           </div>
-          <p className="text-xs text-slate-300 font-light max-w-2xl leading-relaxed">
-            Tu información se encuentra activa y persistida localmente. Puedes generar el script completo SQL compatible con MySQL / MariaDB (Laragon phpMyAdmin o hosting web) o descargar copias de seguridad en JSON.
-          </p>
+
+          <div className="h-56 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={summary.monthlyData} margin={{ top: 10, right: 8, left: -12, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="ingresosCreamGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#FACC15" stopOpacity={0.45} />
+                    <stop offset="95%" stopColor="#FACC15" stopOpacity={0.0} />
+                  </linearGradient>
+                  <linearGradient id="gastosCreamGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#EF4444" stopOpacity={0.25} />
+                    <stop offset="95%" stopColor="#EF4444" stopOpacity={0.0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke={isDarkBento ? 'rgba(255,255,255,0.06)' : 'rgba(31,31,35,0.06)'}
+                />
+                <XAxis dataKey="name" stroke={isDarkBento ? '#A1A1AA' : '#7A766E'} fontSize={11} />
+                <YAxis
+                  stroke={isDarkBento ? '#A1A1AA' : '#7A766E'}
+                  fontSize={11}
+                  tickFormatter={(val) => `$${val / 1000}k`}
+                />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: isDarkBento ? '#1C1C21' : '#FFFFFF',
+                    border: '1px solid rgba(31,31,35,0.08)',
+                    borderRadius: '14px',
+                    fontSize: '12px',
+                    color: isDarkBento ? '#FFFFFF' : '#1F1F23',
+                  }}
+                  formatter={(value: any) => [formatCurrency(Number(value)), '']}
+                />
+                <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '6px' }} />
+                <Area
+                  type="monotone"
+                  dataKey="ingresos"
+                  name="Ingresos"
+                  stroke={isDarkBento ? '#FACC15' : '#1F1F23'}
+                  strokeWidth={2.5}
+                  fillOpacity={1}
+                  fill="url(#ingresosCreamGrad)"
+                />
+                <Area
+                  type="monotone"
+                  dataKey="gastos"
+                  name="Gastos"
+                  stroke="#EF4444"
+                  strokeWidth={2}
+                  fillOpacity={1}
+                  fill="url(#gastosCreamGrad)"
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <GoldButton
-            onClick={downloadSQLDump}
-            className="text-xs py-2.5 px-4 flex items-center gap-2 shadow-lg"
-          >
-            <Icons.Download size={14} />
-            <span>Descargar Base de Datos SQL</span>
-          </GoldButton>
-
+        {/* 3 Tarjetas KPI Apiladas */}
+        <div
+          className="lg:col-span-3 flex flex-col justify-between gap-3.5 staff-fade-up"
+          style={{ animationDelay: '220ms' }}
+        >
+          {/* KPI 1 (Destacada oscura) */}
           <button
-            onClick={exportDatabaseJSON}
-            className="px-4 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider text-slate-300 hover:text-white border border-gold/10 hover:bg-white/5 flex items-center gap-1.5 transition-colors"
+            onClick={() => navigate('/dashboard/events')}
+            className={`flex-1 rounded-[24px] p-4 sm:p-5 flex items-center justify-between gap-3 text-left transition-all duration-300 hover:-translate-y-0.5 ${
+              isDarkBento
+                ? 'bg-[#FACC15] text-[#1F1F23] shadow-lg shadow-[#FACC15]/15'
+                : 'bg-[#1F1F23] text-white shadow-lg shadow-[#1F1F23]/20'
+            }`}
           >
-            <Icons.Save size={14} />
-            <span>Respaldo JSON</span>
+            <div className="flex items-center gap-3.5">
+              <div
+                className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
+                  isDarkBento ? 'bg-[#1F1F23]/10 text-[#1F1F23]' : 'bg-white/15 text-[#FACC15]'
+                }`}
+              >
+                <Icons.Sparkles size={18} />
+              </div>
+              <div>
+                <div className={`text-[11px] font-medium ${isDarkBento ? 'text-[#1F1F23]/75' : 'text-white/70'}`}>
+                  {summary.confirmedEventsCount}/{summary.totalEvents} confirmados
+                </div>
+                <div className="text-sm font-bold mt-0.5">Eventos Activos</div>
+              </div>
+            </div>
+            <Icons.ChevronRight size={16} className="opacity-70" />
           </button>
 
+          {/* KPI 2 */}
           <button
-            onClick={() => {
-              if (window.confirm("¿Deseas restaurar la base de datos a sus valores iniciales de demostración?")) {
-                resetToSeedData();
-                refreshSummary();
-              }
-            }}
-            className="px-4 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider text-slate-400 hover:text-red-400 border border-gold/[0.08] hover:bg-red-500/10 transition-colors"
-            title="Restaurar datos iniciales"
+            onClick={() => navigate('/dashboard/clients')}
+            className={`flex-1 rounded-[24px] p-4 sm:p-5 flex items-center justify-between gap-3 text-left transition-all duration-300 hover:-translate-y-0.5 ${b.card} ${b.heading}`}
           >
-            Restablecer Demo
+            <div className="flex items-center gap-3.5">
+              <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${b.inner}`}>
+                <Icons.Users size={18} />
+              </div>
+              <div>
+                <div className={`text-[11px] font-medium ${b.muted}`}>
+                  {summary.totalClients} registrados
+                </div>
+                <div className="text-sm font-bold mt-0.5">Clientes</div>
+              </div>
+            </div>
+            <Icons.ChevronRight size={16} className={b.muted} />
           </button>
+
+          {/* KPI 3 */}
+          <button
+            onClick={() => navigate('/dashboard/quotations')}
+            className={`flex-1 rounded-[24px] p-4 sm:p-5 flex items-center justify-between gap-3 text-left transition-all duration-300 hover:-translate-y-0.5 ${b.card} ${b.heading}`}
+          >
+            <div className="flex items-center gap-3.5">
+              <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${b.inner}`}>
+                <Icons.FileCheck2 size={18} />
+              </div>
+              <div>
+                <div className={`text-[11px] font-medium ${b.muted}`}>
+                  {summary.approvedQuotesCount} aprobadas
+                </div>
+                <div className="text-sm font-bold mt-0.5">Cotizaciones</div>
+              </div>
+            </div>
+            <Icons.ChevronRight size={16} className={b.muted} />
+          </button>
+        </div>
+
+        {/* Tablero de Próximos Eventos */}
+        <div
+          className={`lg:col-span-4 rounded-[26px] p-5 sm:p-6 ${b.card} staff-fade-up flex flex-col gap-3.5`}
+          style={{ animationDelay: '280ms' }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2 className={`text-base font-bold ${b.heading}`}>Próximos Eventos</h2>
+            <div className="flex items-center gap-1">
+              {(['Todos', 'Confirmed', 'Pending'] as const).map((st) => (
+                <button
+                  key={st}
+                  onClick={() => setEventFilter(st)}
+                  className={`px-2.5 py-1 rounded-full text-[10px] font-bold transition-all ${
+                    eventFilter === st ? b.darkPill : `${b.inner} ${b.muted}`
+                  }`}
+                >
+                  {st === 'Todos' ? 'Todos' : st === 'Confirmed' ? 'Confirmados' : 'Pendientes'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2.5 max-h-[260px] overflow-y-auto pr-1 no-scrollbar">
+            {filteredUpcoming.slice(0, 4).map((evt) => (
+              <div
+                key={evt.id}
+                onClick={() => navigate('/dashboard/events')}
+                className={`rounded-2xl p-3.5 ${b.inner} cursor-pointer transition-all duration-300 hover:-translate-y-0.5 space-y-2`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <h3 className={`text-xs sm:text-sm font-bold leading-snug ${b.heading}`}>
+                    {evt.title}
+                  </h3>
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FACC15] text-[#1F1F23] shrink-0">
+                    {evt.status === 'Confirmed' ? 'Confirmado' : evt.status === 'Pending' ? 'Pendiente' : evt.status}
+                  </span>
+                </div>
+                <p className={`text-[11px] truncate ${b.muted}`}>
+                  {evt.location} • {evt.clientName}
+                </p>
+                <div className="flex items-center justify-between pt-0.5">
+                  <span className={`text-[11px] font-bold ${b.heading}`}>
+                    {formatCurrency(evt.budget)}
+                  </span>
+                  <span className={`text-[11px] ${b.muted}`}>{evt.date}</span>
+                </div>
+              </div>
+            ))}
+
+            {filteredUpcoming.length === 0 && (
+              <div className={`py-8 text-center text-xs ${b.muted}`}>
+                No hay eventos próximos en agenda.
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* =====================================================================
+          FILA 3 DEL BENTO: TEMÁTICAS (6) + RESPALDO Y BASE DE DATOS MYSQL (6)
+         ===================================================================== */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Eventos por Temática */}
+        <div
+          className={`lg:col-span-6 rounded-[26px] p-5 sm:p-6 ${b.card} staff-fade-up flex flex-col justify-between gap-3`}
+          style={{ animationDelay: '340ms' }}
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className={`text-base font-bold ${b.heading}`}>Eventos por Temática</h3>
+              <p className={`text-xs ${b.muted}`}>Demanda por tipo de celebración</p>
+            </div>
+            <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#FACC15] text-[#1F1F23]">
+              {summary.totalEvents} celebraciones
+            </span>
+          </div>
+
+          <div className="h-48 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={summary.eventDistribution} margin={{ top: 8, right: 8, left: -22, bottom: 0 }}>
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke={isDarkBento ? 'rgba(255,255,255,0.06)' : 'rgba(31,31,35,0.06)'}
+                />
+                <XAxis dataKey="name" stroke={isDarkBento ? '#A1A1AA' : '#7A766E'} fontSize={11} />
+                <YAxis stroke={isDarkBento ? '#A1A1AA' : '#7A766E'} fontSize={11} allowDecimals={false} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: isDarkBento ? '#1C1C21' : '#FFFFFF',
+                    border: '1px solid rgba(31,31,35,0.08)',
+                    borderRadius: '12px',
+                    fontSize: '12px',
+                    color: isDarkBento ? '#FFFFFF' : '#1F1F23',
+                  }}
+                  formatter={(val: any) => [`${val} Eventos`, 'Cantidad']}
+                />
+                <Bar dataKey="count" fill={isDarkBento ? '#FACC15' : '#1F1F23'} radius={[10, 10, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Tarjetas Horizontales de Base de Datos & Respaldo */}
+        <div
+          className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4 staff-fade-up"
+          style={{ animationDelay: '400ms' }}
+        >
+          <div className={`rounded-[26px] p-5 ${b.card} flex flex-col justify-between gap-4 transition-all hover:-translate-y-1`}>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className={`text-sm sm:text-base font-bold ${b.heading}`}>Base de Datos MySQL</h3>
+                <p className={`text-xs mt-1 ${b.muted}`}>
+                  Sincronizada en tiempo real con Spaceship
+                </p>
+              </div>
+              <div className="w-10 h-10 rounded-2xl bg-[#FACC15] text-[#1F1F23] flex items-center justify-center shrink-0">
+                <Icons.Database size={18} />
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={downloadSQLDump}
+                className={`px-3.5 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 transition-transform hover:scale-[1.03] ${b.darkPill}`}
+              >
+                <Icons.Download size={13} />
+                <span>Descargar SQL</span>
+              </button>
+              <button
+                onClick={exportDatabaseJSON}
+                className={`px-3.5 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 ${b.inner} ${b.heading}`}
+              >
+                <Icons.Save size={13} />
+                <span>JSON</span>
+              </button>
+            </div>
+          </div>
+
+          <div className={`rounded-[26px] p-5 ${b.card} flex flex-col justify-between gap-4 transition-all hover:-translate-y-1`}>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className={`text-sm sm:text-base font-bold ${b.heading}`}>Accesos Rápidos</h3>
+                <p className={`text-xs mt-1 ${b.muted}`}>
+                  Facturación, Landing y Restauración
+                </p>
+              </div>
+              <div className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${b.inner} ${b.heading}`}>
+                <Icons.Zap size={18} />
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={() => navigate('/dashboard/invoices')}
+                className={`px-3.5 py-2 rounded-full text-xs font-bold ${b.darkPill}`}
+              >
+                Ver Facturas
+              </button>
+              <button
+                onClick={() => {
+                  if (window.confirm('¿Deseas restaurar la base de datos a sus valores iniciales de demostración?')) {
+                    resetToSeedData();
+                    refreshSummary();
+                  }
+                }}
+                className={`px-3.5 py-2 rounded-full text-xs font-semibold ${b.inner} ${b.muted} hover:text-rose-500`}
+              >
+                Demo
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -2132,55 +2331,18 @@ const Overview: React.FC = () => {
 // --- COMPONENTE PRINCIPAL DEL DASHBOARD ---
 
 const Dashboard: React.FC = () => {
-  const [isSidebarOpen, setSidebarOpen] = useState(true); 
+  const [isMobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const location = useLocation(); 
+  const [quickSearch, setQuickSearch] = useState('');
+  const { isDark, setTheme } = useTheme();
+  const [isDarkBento, setIsDarkBento] = useState(false);
+  const location = useLocation();
   const navigate = useNavigate();
-  const navRef = React.useRef<HTMLElement | null>(null);
-  const navItemRefs = React.useRef<Record<string, HTMLAnchorElement | null>>({});
-  const [indicatorStyle, setIndicatorStyle] = useState<{
-    top: number;
-    left: number;
-    width: number;
-    height: number;
-    visible: boolean;
-  }>({ top: 0, left: 0, width: 0, height: 0, visible: false });
 
-  const activeNavKey = useMemo(() => {
-    if (location.pathname === '/dashboard') return 'overview';
-    const match = DASHBOARD_NAV.find(
-      (item) => item.category && location.pathname.startsWith(item.path)
-    );
-    return match ? match.id : null;
-  }, [location.pathname]);
-
+  // Sincroniza el modo claro crema por defecto al entrar al Dashboard
   useEffect(() => {
-    const updateIndicator = () => {
-      const navEl = navRef.current;
-      const activeEl = activeNavKey ? navItemRefs.current[activeNavKey] : null;
-      if (!navEl || !activeEl) {
-        setIndicatorStyle((prev) => ({ ...prev, visible: false }));
-        return;
-      }
-      const navRect = navEl.getBoundingClientRect();
-      const activeRect = activeEl.getBoundingClientRect();
-      setIndicatorStyle({
-        top: activeRect.top - navRect.top + navEl.scrollTop,
-        left: activeRect.left - navRect.left,
-        width: activeRect.width,
-        height: activeRect.height,
-        visible: true
-      });
-    };
-
-    updateIndicator();
-    const timer = setTimeout(updateIndicator, 320);
-    window.addEventListener('resize', updateIndicator);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener('resize', updateIndicator);
-    };
-  }, [activeNavKey, isSidebarOpen]);
+    setTheme(isDarkBento ? 'dark' : 'light');
+  }, [isDarkBento, setTheme]);
 
   useEffect(() => {
     const userStr = localStorage.getItem('3b_user');
@@ -2195,175 +2357,332 @@ const Dashboard: React.FC = () => {
     navigate('/login', { replace: true });
   };
 
+  const quickNavPills = [
+    { id: 'overview', label: 'Resumen', icon: 'LayoutDashboard', path: '/dashboard' },
+    { id: 'clients', label: 'Clientes', icon: 'Users', path: '/dashboard/clients' },
+    { id: 'quotations', label: 'Cotizaciones', icon: 'FileText', path: '/dashboard/quotations' },
+    { id: 'events', label: 'Eventos', icon: 'Sparkles', path: '/dashboard/events' },
+    { id: 'financial', label: 'Finanzas', icon: 'TrendingUp', path: '/dashboard/financial' },
+  ];
+
+  const handleQuickSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = quickSearch.trim().toLowerCase();
+    if (!q) return;
+    if (q.includes('client')) navigate('/dashboard/clients');
+    else if (q.includes('cotiz')) navigate('/dashboard/quotations');
+    else if (q.includes('event')) navigate('/dashboard/events');
+    else if (q.includes('fact')) navigate('/dashboard/invoices');
+    else if (q.includes('finan') || q.includes('gast') || q.includes('ingres')) navigate('/dashboard/financial');
+    else if (q.includes('cal')) navigate('/dashboard/calendar');
+    else if (q.includes('inv')) navigate('/dashboard/inventario');
+    else if (q.includes('prov')) navigate('/dashboard/suppliers');
+    else if (q.includes('ajus') || q.includes('conf')) navigate('/dashboard/ajustes');
+    else navigate('/dashboard/events');
+  };
+
+  const shell = {
+    bg: isDarkBento ? 'bg-[#131316] text-white' : 'bg-[#F4F1EA] text-[#1F1F23]',
+    capsule: isDarkBento
+      ? 'bg-[#1C1C21] ring-1 ring-white/[0.08] shadow-lg'
+      : 'bg-white ring-1 ring-[#1F1F23]/[0.05] shadow-[0_6px_24px_-8px_rgba(31,31,35,0.08)]',
+    iconActive: isDarkBento
+      ? 'bg-[#FACC15] text-[#1F1F23] shadow-md'
+      : 'bg-[#1F1F23] text-[#FACC15] shadow-md',
+    iconIdle: isDarkBento
+      ? 'text-[#A1A1AA] hover:bg-white/10 hover:text-white'
+      : 'text-[#7A766E] hover:bg-[#F7F4ED] hover:text-[#1F1F23]',
+    pillActive: isDarkBento
+      ? 'bg-[#FACC15] text-[#1F1F23] shadow-md'
+      : 'bg-[#1F1F23] text-white shadow-md shadow-[#1F1F23]/15',
+    pillIdle: isDarkBento
+      ? 'bg-[#1C1C21] text-[#B4B4BD] hover:bg-[#27272E] hover:text-white ring-1 ring-white/[0.07]'
+      : 'bg-white text-[#57534E] hover:bg-[#EFECE4] hover:text-[#1F1F23] ring-1 ring-[#1F1F23]/[0.05]',
+  };
+
+  const primaryGroup = [
+    { id: 'overview', label: 'Resumen', icon: 'LayoutDashboard', path: '/dashboard' },
+    ...DASHBOARD_NAV.filter((i) => i.category === 'Operations'),
+  ];
+  const secondaryGroup = [
+    ...DASHBOARD_NAV.filter((i) => i.category === 'Admin' || i.category === 'Communication'),
+    { id: 'ajustes', label: 'Ajustes', icon: 'Settings', path: '/dashboard/ajustes' },
+  ];
+
   return (
-    <div className="flex h-screen bg-[#05080F] overflow-hidden text-slate-100">
-      {/* Sidebar Lateral */}
-      <aside className={`${isSidebarOpen ? 'w-64' : 'w-20'} h-full border-r border-gold/15 transition-all duration-500 cubic-bezier(0.4, 0, 0.2, 1) z-50 flex flex-col rounded-none bg-[#05080F]/95 backdrop-blur-xl`}>
-        <div className="p-6 flex justify-between items-center  border-gold/[0.08]">
-          {isSidebarOpen ? (
-            <div className="flex items-center gap-2.5 animate-smooth-scale">
-              <img src={logoImg} alt="3B Staff" className="w-8 h-8 object-cover rounded-xl" />
-              <span className="luxury-font font-bold text-lg text-white">3B <span className="text-gold">Staff</span></span>
-            </div>
-          ) : (
-            <img src={logoImg} alt="3B Staff" className="w-8 h-8 object-cover rounded-xl mx-auto transition-soft" />
-          )}
-          <button onClick={() => setSidebarOpen(!isSidebarOpen)} className="p-1.5 hover:bg-white/10 rounded-lg text-slate-400 transition-soft">
-            <MaterialIcon name={isSidebarOpen ? 'ChevronLeft' : 'ChevronRight'} size={18} />
-          </button>
+    <div className={`flex h-screen overflow-hidden transition-colors duration-500 ${shell.bg}`}>
+      {/* =====================================================================
+          SIDEBAR MINIMALISTA DE ICONOS EN CÁPSULAS (DESKTOP)
+         ===================================================================== */}
+      <aside className="hidden md:flex flex-col items-center justify-between w-[84px] py-5 px-3 shrink-0 z-40">
+        {/* Logo superior */}
+        <Link
+          to="/dashboard"
+          className="flex flex-col items-center gap-1 group"
+          title="3B Decoraciones"
+        >
+          <img
+            src={logoImg}
+            alt="3B"
+            className="w-10 h-10 object-cover rounded-2xl shadow-md transition-transform duration-300 group-hover:scale-105"
+          />
+          <span className={`text-[11px] font-extrabold tracking-tight ${isDarkBento ? 'text-white' : 'text-[#1F1F23]'}`}>
+            3B
+          </span>
+        </Link>
+
+        {/* Cápsula 1: Operaciones Principales */}
+        <div className={`rounded-[26px] p-1.5 flex flex-col items-center gap-1.5 ${shell.capsule}`}>
+          {primaryGroup.map((item) => {
+            const isActive =
+              item.path === '/dashboard'
+                ? location.pathname === '/dashboard'
+                : location.pathname.startsWith(item.path);
+            return (
+              <Link
+                key={item.id}
+                to={item.path}
+                title={item.label}
+                className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 ${
+                  isActive ? `${shell.iconActive} scale-105` : shell.iconIdle
+                }`}
+              >
+                <SafeIcon name={item.icon} size={18} />
+              </Link>
+            );
+          })}
         </div>
 
-        {/* Navegación */}
-        <nav ref={navRef} className="relative flex-1 overflow-y-auto px-3 py-4 no-scrollbar space-y-4">
-          {/* Indicador activo deslizante */}
-          <div
-            aria-hidden="true"
-            style={{
-              transform: `translate3d(${indicatorStyle.left}px, ${indicatorStyle.top}px, 0)`,
-              width: `${indicatorStyle.width}px`,
-              height: `${indicatorStyle.height}px`,
-              opacity: indicatorStyle.visible ? 1 : 0
-            }}
-            className="absolute top-0 left-0 rounded-xl bg-gold shadow-lg shadow-gold/25 pointer-events-none z-0 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
-          />
+        {/* Cápsula 2: Administración & Ajustes */}
+        <div className={`rounded-[26px] p-1.5 flex flex-col items-center gap-1.5 ${shell.capsule}`}>
+          {secondaryGroup.map((item) => {
+            const isActive = location.pathname.startsWith(item.path);
+            return (
+              <Link
+                key={item.id}
+                to={item.path}
+                title={item.label}
+                className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 ${
+                  isActive ? `${shell.iconActive} scale-105` : shell.iconIdle
+                }`}
+              >
+                <SafeIcon name={item.icon} size={18} />
+              </Link>
+            );
+          })}
+        </div>
 
-          <Link 
-            ref={(el) => { navItemRefs.current['overview'] = el; }}
-            to="/dashboard" 
-            className={`relative z-10 flex items-center gap-3 p-3 rounded-xl transition-colors duration-300 ${
-              location.pathname === '/dashboard' 
-                ? 'text-black font-bold' 
-                : 'text-slate-400 hover:bg-white/5 hover:text-white'
-            }`}
+        {/* Cápsula 3: Web, Cerrar Sesión & Avatar */}
+        <div className={`rounded-[26px] p-1.5 flex flex-col items-center gap-2 ${shell.capsule}`}>
+          <Link
+            to="/"
+            title="Ver Sitio Web"
+            className={`w-9 h-9 rounded-full flex items-center justify-center transition-all ${shell.iconIdle}`}
           >
-            <MaterialIcon name="LayoutDashboard" size={20} />
-            {isSidebarOpen && <span className="text-sm">Resumen</span>}
+            <Icons.Globe size={16} />
           </Link>
+          <button
+            onClick={handleLogout}
+            title="Cerrar Sesión"
+            className="w-9 h-9 rounded-full flex items-center justify-center text-rose-500 hover:bg-rose-500/10 transition-all"
+          >
+            <Icons.LogOut size={16} />
+          </button>
+          <img
+            src={
+              currentUser?.avatar ||
+              'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80'
+            }
+            alt={currentUser?.name || 'Perfil'}
+            title={currentUser?.name || 'Administrador'}
+            className="w-9 h-9 rounded-full object-cover ring-2 ring-[#FACC15]"
+          />
+        </div>
+      </aside>
 
-          {['Operations', 'Admin', 'Communication'].map((cat) => (
-            <div key={cat} className="pt-2 relative z-10">
-              {isSidebarOpen && (
-                <p className="text-[10px] uppercase tracking-widest text-slate-500 mb-2 px-3 font-semibold">
-                  {cat === 'Operations' ? 'Operaciones' : cat === 'Admin' ? 'Administración' : 'Comunicación'}
-                </p>
-              )}
+      {/* Drawer Móvil */}
+      {isMobileMenuOpen && (
+        <div className="fixed inset-0 z-50 md:hidden flex">
+          <div
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <div className={`relative w-64 h-full p-5 flex flex-col justify-between z-10 ${shell.capsule} rounded-none`}>
+            <div className="space-y-4 overflow-y-auto no-scrollbar">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <img src={logoImg} alt="3B" className="w-8 h-8 rounded-xl object-cover" />
+                  <span className="font-bold text-base">3B Decoraciones</span>
+                </div>
+                <button onClick={() => setMobileMenuOpen(false)} className="p-1.5 rounded-full">
+                  <Icons.X size={18} />
+                </button>
+              </div>
               <div className="space-y-1">
-                {DASHBOARD_NAV.filter(item => item.category === cat).map((item) => {
-                  const isActive = location.pathname.startsWith(item.path);
+                {[...primaryGroup, ...secondaryGroup].map((item) => {
+                  const isActive =
+                    item.path === '/dashboard'
+                      ? location.pathname === '/dashboard'
+                      : location.pathname.startsWith(item.path);
                   return (
-                    <Link 
+                    <Link
                       key={item.id}
-                      ref={(el) => { navItemRefs.current[item.id] = el; }}
-                      to={item.path} 
-                      className={`relative z-10 flex items-center gap-3 p-3 rounded-xl transition-colors duration-300 ${
-                        isActive 
-                          ? 'text-black font-bold' 
-                          : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                      to={item.path}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={`flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-semibold transition-all ${
+                        isActive ? shell.pillActive : shell.iconIdle
                       }`}
                     >
-                      <SafeIcon name={item.icon} size={20} />
-                      {isSidebarOpen && <span className="text-sm">{item.label}</span>}
+                      <SafeIcon name={item.icon} size={16} />
+                      <span>{item.label}</span>
                     </Link>
                   );
                 })}
               </div>
             </div>
-          ))}
-        </nav>
-
-        {/* Footer Sidebar */}
-        <div className="p-4 border-t border-gold/[0.08] space-y-3">
-          <Link 
-            to="/" 
-            title="Ver Sitio Web"
-            className={`w-full flex items-center ${isSidebarOpen ? 'gap-3 px-2.5' : 'justify-center'} py-1.5 text-slate-400 hover:text-gold transition-colors text-xs`}
-          >
-            <MaterialIcon name="Globe" size={18} />
-            {isSidebarOpen && <span>Ver Sitio Web</span>}
-          </Link>
-
-          {/* Foto de perfil y nombre del usuario */}
-          <div className={`flex items-center ${isSidebarOpen ? 'gap-3 px-2 py-2' : 'justify-center py-1'} rounded-2xl bg-white/[0.03] border border-gold/15`}>
-            <div className="w-9 h-9 rounded-full border border-gold/40 overflow-hidden shrink-0 shadow-md shadow-gold/10">
-              <img
-                src={currentUser?.avatar || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80"}
-                className="w-full h-full object-cover"
-                alt={currentUser?.name || 'Perfil'}
-              />
+            <div className="pt-4 flex items-center justify-between">
+              <Link to="/" className="text-xs font-semibold flex items-center gap-1.5 opacity-75">
+                <Icons.Globe size={14} /> Sitio Web
+              </Link>
+              <button
+                onClick={handleLogout}
+                className="text-xs font-semibold text-rose-500 flex items-center gap-1"
+              >
+                <Icons.LogOut size={14} /> Salir
+              </button>
             </div>
-            {isSidebarOpen && (
-              <div className="min-w-0 leading-tight">
-                <p className="text-xs font-bold text-white truncate">
-                  {currentUser?.name || 'Administrador'}
-                </p>
-                <p className="text-[10px] text-gold/80 truncate">
-                  {currentUser?.role || 'Staff'}
-                </p>
-              </div>
-            )}
-          </div>
-
-          {/* Botón Ajustes con el estilo del botón Modo Claro */}
-          <Link
-            to="/dashboard/ajustes"
-            title="Ajustes"
-            className={`w-full flex items-center ${isSidebarOpen ? 'justify-start gap-2.5 px-3.5' : 'justify-center px-2'} py-2.5 rounded-2xl text-xs font-semibold transition-all duration-300 active:scale-95 ${
-              location.pathname === '/dashboard/ajustes'
-                ? 'bg-amber-400/25 text-amber-200 border border-amber-400/70 shadow-lg shadow-amber-400/15'
-                : 'bg-amber-400/10 text-amber-300 hover:bg-amber-400/20 border border-amber-400/30 hover:border-amber-400/60 shadow-lg shadow-amber-400/5'
-            }`}
-          >
-            <MaterialIcon name="Settings" size={18} className="text-amber-400" />
-            {isSidebarOpen && <span className="tracking-wide">Ajustes</span>}
-          </Link>
-
-          {/* Fila inferior: solo icono de Modo Claro/Oscuro e icono de Cerrar Sesión */}
-          <div className={`flex ${isSidebarOpen ? 'flex-row items-center justify-center gap-3' : 'flex-col items-center gap-2'} pt-1`}>
-            <ThemeToggle showLabel={false} className="!w-10 !h-10 !p-0 !rounded-full" />
-            <button
-              onClick={handleLogout}
-              title="Cerrar Sesión"
-              aria-label="Cerrar Sesión"
-              className="w-10 h-10 rounded-full flex items-center justify-center border border-red-500/25 bg-red-500/10 text-red-400 hover:bg-red-500/20 hover:border-red-500/50 transition-all duration-300 active:scale-95"
-            >
-              <MaterialIcon name="LogOut" size={18} />
-            </button>
           </div>
         </div>
-      </aside>
+      )}
 
-      {/* Área Principal */}
-      <main className="flex-1 overflow-y-auto bg-[#05080F] p-4 md:p-8 no-scrollbar scroll-smooth">
+      {/* =====================================================================
+          CONTENIDO PRINCIPAL: BARRA SUPERIOR + RUTAS INTERNAS
+         ===================================================================== */}
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        {/* Barra Superior estilo Bento */}
+        <header className="px-4 sm:px-6 lg:px-8 pt-4 pb-2 flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 flex-1">
+            <button
+              onClick={() => setMobileMenuOpen(true)}
+              className={`md:hidden w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${shell.capsule}`}
+            >
+              <Icons.Menu size={18} />
+            </button>
 
-        {/* Rutas Internas del Dashboard */}
-        <Routes>
-          <Route path="/" element={<Overview />} />
-          <Route path="/clients" element={<ClientsView />} />
-          <Route path="/clients/new" element={<CreateClient />} />
-          <Route path="/clients/edit/:id" element={<CreateClient />} />
-          <Route path="/quotations" element={<QuotationsView />} />
-          <Route path="/quotations/new" element={<CreateQuotation />} />
-          <Route path="/quotations/edit/:id" element={<CreateQuotation />} />
-          <Route path="/landing-cotizaciones" element={<LandingQuotesView />} />
-          <Route path="/invoices" element={<InvoicesView />} />
-          <Route path="/events" element={<EventsList />} />
-          <Route path="/events/new" element={<CreateEvent />} />
-          <Route path="/events/edit/:id" element={<CreateEvent />} />
-          <Route path="/calendar" element={<MasterCalendar />} />
-          <Route path="/ajustes" element={<SettingsView />} />
-          <Route path="*" element={<PlaceholderPage title="Módulo Operativo" />} />
-        </Routes>
-      </main>
+            <form onSubmit={handleQuickSearch} className="relative flex-1 max-w-sm">
+              <Icons.Search
+                size={15}
+                className={`absolute left-4 top-1/2 -translate-y-1/2 ${
+                  isDarkBento ? 'text-[#A1A1AA]' : 'text-[#7A766E]'
+                }`}
+              />
+              <input
+                type="text"
+                value={quickSearch}
+                onChange={(e) => setQuickSearch(e.target.value)}
+                placeholder="Buscar clientes, eventos, cotizaciones..."
+                className={`w-full pl-10 pr-4 py-2.5 rounded-full text-xs sm:text-sm outline-none transition-all ${
+                  isDarkBento
+                    ? 'bg-[#1C1C21] text-white placeholder-[#71717A] ring-1 ring-white/[0.08] focus:ring-[#FACC15]'
+                    : 'bg-white text-[#1F1F23] placeholder-[#969188] ring-1 ring-[#1F1F23]/[0.05] shadow-sm'
+                }`}
+              />
+            </form>
+          </div>
+
+          {/* Pills de acceso rápido */}
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+            {quickNavPills.map((pill) => {
+              const active =
+                pill.path === '/dashboard'
+                  ? location.pathname === '/dashboard'
+                  : location.pathname.startsWith(pill.path);
+              return (
+                <button
+                  key={pill.id}
+                  onClick={() => navigate(pill.path)}
+                  className={`px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all duration-300 ${
+                    active ? shell.pillActive : shell.pillIdle
+                  }`}
+                >
+                  <SafeIcon name={pill.icon} size={13} />
+                  <span>{pill.label}</span>
+                </button>
+              );
+            })}
+            <button
+              onClick={() => navigate('/dashboard/ajustes')}
+              title="Más opciones"
+              className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-all ${shell.pillIdle}`}
+            >
+              <Icons.ChevronsRight size={14} />
+            </button>
+          </div>
+
+          {/* Toggle Claro/Oscuro + CTA Principal */}
+          <div className="flex items-center justify-between sm:justify-end gap-2.5">
+            <button
+              onClick={() => setIsDarkBento((prev) => !prev)}
+              title={isDarkBento ? 'Cambiar a modo crema claro' : 'Cambiar a modo oscuro'}
+              className={`p-1 rounded-full flex items-center gap-1 transition-all ${shell.capsule}`}
+            >
+              <span
+                className={`w-7 h-7 rounded-full flex items-center justify-center transition-all duration-300 ${
+                  !isDarkBento ? 'bg-[#1F1F23] text-[#FACC15] shadow-sm' : 'text-[#71717A]'
+                }`}
+              >
+                <Icons.Sun size={14} />
+              </span>
+              <span
+                className={`w-7 h-7 rounded-full flex items-center justify-center transition-all duration-300 ${
+                  isDarkBento ? 'bg-[#FACC15] text-[#1F1F23] shadow-sm' : 'text-[#969188]'
+                }`}
+              >
+                <Icons.Moon size={14} />
+              </span>
+            </button>
+
+            <button
+              onClick={() => navigate('/dashboard/events/new')}
+              className={`px-5 py-2.5 rounded-full text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition-all duration-300 hover:scale-[1.03] active:scale-[0.97] ${shell.pillActive}`}
+            >
+              <Icons.Plus size={14} />
+              <span>Nuevo Evento</span>
+            </button>
+          </div>
+        </header>
+
+        {/* Área Scrolleable de Contenido */}
+        <main className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-4 no-scrollbar scroll-smooth">
+          <Routes>
+            <Route path="/" element={<Overview isDarkBento={isDarkBento} />} />
+            <Route path="/clients" element={<ClientsView />} />
+            <Route path="/clients/new" element={<CreateClient />} />
+            <Route path="/clients/edit/:id" element={<CreateClient />} />
+            <Route path="/quotations" element={<QuotationsView />} />
+            <Route path="/quotations/new" element={<CreateQuotation />} />
+            <Route path="/quotations/edit/:id" element={<CreateQuotation />} />
+            <Route path="/landing-cotizaciones" element={<LandingQuotesView />} />
+            <Route path="/invoices" element={<InvoicesView />} />
+            <Route path="/events" element={<EventsList />} />
+            <Route path="/events/new" element={<CreateEvent />} />
+            <Route path="/events/edit/:id" element={<CreateEvent />} />
+            <Route path="/calendar" element={<MasterCalendar />} />
+            <Route path="/ajustes" element={<SettingsView />} />
+            <Route path="*" element={<PlaceholderPage title="Módulo Operativo" />} />
+          </Routes>
+        </main>
+      </div>
     </div>
   );
 };
 
-const PlaceholderPage: React.FC<{ title: string }> = ({ title }) => ( 
-  <div className="flex flex-col items-center justify-center h-[60vh] text-center animate-fade-in-up">
-    <Icons.Construction size={64} className="text-gold mb-4 opacity-50" />
-    <h2 className="text-2xl font-bold mb-2 text-white">{title}</h2>
-    <p className="text-slate-500 text-sm">Esta sección está completamente sincronizada con la base de datos central.</p>
-  </div> 
+const PlaceholderPage: React.FC<{ title: string }> = ({ title }) => (
+  <div className="flex flex-col items-center justify-center h-[60vh] text-center staff-fade-up">
+    <Icons.Construction size={56} className="text-[#FACC15] mb-4" />
+    <h2 className="text-2xl font-bold mb-2">{title}</h2>
+    <p className="text-sm opacity-70">Esta sección está completamente sincronizada con la base de datos central.</p>
+  </div>
 );
 
 export default Dashboard;
