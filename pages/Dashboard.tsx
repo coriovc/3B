@@ -1652,25 +1652,39 @@ const QuotationsView: React.FC = () => {
 
 // --- CREATE QUOTATION (CON SELECTOR DE CLIENTE Y BOTÓN + NUEVO CLIENTE) ---
 
+const QUOTATION_EVENT_TYPES = [
+  'Boda',
+  'XV Años',
+  'Corporativo',
+  'Aniversario',
+  'Graduación',
+  'Coctel',
+  'Otro',
+];
+
 const CreateQuotation: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { id } = useParams();
   const isEditing = !!id;
 
-  // Clientes para selector
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [clients, setClients] = useState<Client[]>([]);
+  const [clientSearch, setClientSearch] = useState('');
   const [selectedClientId, setSelectedClientId] = useState<string>('');
   const [isClientModalOpen, setIsClientModalOpen] = useState(false);
 
-  // Campos de cotización
+  // Datos de cotización
   const [clientName, setClientName] = useState('');
   const [clientEmail, setClientEmail] = useState('');
   const [clientPhone, setClientPhone] = useState('');
-  const [eventDate, setEventDate] = useState('');
   const [eventType, setEventType] = useState('Boda');
+  const [customEventType, setCustomEventType] = useState('');
+  const [eventDate, setEventDate] = useState('');
+  const [guestCount, setGuestCount] = useState('');
+  const [eventDescription, setEventDescription] = useState('');
   const [items, setItems] = useState<QuotationLineItem[]>([
-    { id: Math.random().toString(), description: 'Diseño Conceptual & Ambientación Nupcial', quantity: 1, unitPrice: 45000 }
+    { id: Math.random().toString(), description: 'Diseño Conceptual & Ambientación', quantity: 1, unitPrice: 45000 },
   ]);
 
   const loadClients = () => {
@@ -1685,7 +1699,14 @@ const CreateQuotation: React.FC = () => {
       setClientName(preselectedClient.name);
       setClientEmail(preselectedClient.email);
       setClientPhone(preselectedClient.phone);
-      if (preselectedClient.eventInterest) setEventType(preselectedClient.eventInterest);
+      if (preselectedClient.eventInterest) {
+        if (QUOTATION_EVENT_TYPES.includes(preselectedClient.eventInterest)) {
+          setEventType(preselectedClient.eventInterest);
+        } else {
+          setEventType('Otro');
+          setCustomEventType(preselectedClient.eventInterest);
+        }
+      }
     }
     window.addEventListener(DB_CHANGE_EVENT, loadClients);
     return () => window.removeEventListener(DB_CHANGE_EVENT, loadClients);
@@ -1698,67 +1719,114 @@ const CreateQuotation: React.FC = () => {
         setClientName(existing.clientName);
         setClientEmail(existing.clientEmail);
         setClientPhone(existing.clientPhone || '');
-        setEventDate(existing.eventDate);
-        setEventType(existing.eventType);
+        setEventDate(existing.eventDate || '');
+        setEventDescription(existing.notes || '');
         setItems(existing.items);
         if (existing.clientId) setSelectedClientId(existing.clientId);
+        if (QUOTATION_EVENT_TYPES.includes(existing.eventType)) {
+          setEventType(existing.eventType);
+        } else {
+          setEventType('Otro');
+          setCustomEventType(existing.eventType);
+        }
       }
     }
   }, [id, isEditing]);
 
-  // Manejar selección de cliente existente
-  const handleSelectClient = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const cid = e.target.value;
-    setSelectedClientId(cid);
-    const client = clients.find(c => c.id === cid);
-    if (client) {
-      setClientName(client.name);
-      setClientEmail(client.email);
-      setClientPhone(client.phone);
-      if (client.eventInterest) setEventType(client.eventInterest);
+  const filteredClients = useMemo(() => {
+    const q = clientSearch.trim().toLowerCase();
+    if (!q) return clients;
+    return clients.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        (c.company && c.company.toLowerCase().includes(q)) ||
+        c.email.toLowerCase().includes(q) ||
+        c.phone.toLowerCase().includes(q)
+    );
+  }, [clients, clientSearch]);
+
+  const pickClient = (client: Client) => {
+    setSelectedClientId(client.id);
+    setClientName(client.name);
+    setClientEmail(client.email);
+    setClientPhone(client.phone);
+    if (client.eventInterest) {
+      if (QUOTATION_EVENT_TYPES.includes(client.eventInterest)) {
+        setEventType(client.eventInterest);
+        setCustomEventType('');
+      } else {
+        setEventType('Otro');
+        setCustomEventType(client.eventInterest);
+      }
     }
   };
 
-  // Manejar cuando se crea un cliente nuevo en el modal
   const handleClientSavedFromModal = (newClient: Client) => {
     loadClients();
-    setSelectedClientId(newClient.id);
-    setClientName(newClient.name);
-    setClientEmail(newClient.email);
-    setClientPhone(newClient.phone);
-    if (newClient.eventInterest) setEventType(newClient.eventInterest);
+    pickClient(newClient);
   };
 
-  const subtotal = useMemo(() => items.reduce((acc, curr) => acc + (curr.quantity * curr.unitPrice), 0), [items]);
-  const total = subtotal * 1.16;
+  const resolvedEventType =
+    eventType === 'Otro' ? customEventType.trim() || 'Evento Especial' : eventType;
 
-  const addItem = () => setItems([...items, { id: Math.random().toString(), description: '', quantity: 1, unitPrice: 0 }]);
-  const removeItem = (itemId: string) => setItems(items.filter(item => item.id !== itemId));
-  const updateItem = (itemId: string, field: keyof QuotationLineItem, value: any) => 
-    setItems(items.map(item => item.id === itemId ? { ...item, [field]: value } : item));
+  const subtotal = useMemo(
+    () => items.reduce((acc, curr) => acc + curr.quantity * curr.unitPrice, 0),
+    [items]
+  );
+  const iva = subtotal * 0.16;
+  const total = subtotal + iva;
+
+  const addItem = () =>
+    setItems([...items, { id: Math.random().toString(), description: '', quantity: 1, unitPrice: 0 }]);
+  const removeItem = (itemId: string) =>
+    setItems(items.filter((item) => item.id !== itemId));
+  const updateItem = (itemId: string, field: keyof QuotationLineItem, value: any) =>
+    setItems(items.map((item) => (item.id === itemId ? { ...item, [field]: value } : item)));
+
+  const handleNext = () => {
+    if (step === 1) {
+      if (!clientName.trim() || !clientEmail.trim()) {
+        alert('Selecciona un cliente de la lista o registra uno nuevo.');
+        return;
+      }
+      setStep(2);
+    } else if (step === 2) {
+      if (eventType === 'Otro' && !customEventType.trim()) {
+        alert('Escribe manualmente el nombre del tipo de evento.');
+        return;
+      }
+      if (!eventDate) {
+        alert('Selecciona la fecha del evento.');
+        return;
+      }
+      setStep(3);
+    } else if (step === 3) {
+      if (items.some((item) => !item.description.trim())) {
+        alert('Todos los conceptos deben tener una descripción.');
+        return;
+      }
+      setStep(4);
+    }
+  };
 
   const handleSave = () => {
-    if (!clientName || !clientEmail) {
-      alert("Por favor completa los datos del cliente.");
-      return;
-    }
-    if (items.some(item => !item.description)) {
-      alert("Todos los conceptos deben tener una descripción.");
-      return;
-    }
+    const notesParts: string[] = [];
+    if (eventDescription.trim()) notesParts.push(eventDescription.trim());
+    if (guestCount.trim()) notesParts.push(`Personas estimadas: ${guestCount.trim()}`);
 
     const quoteData: Quotation = {
       id: isEditing ? id! : `QT-${Date.now().toString().slice(-4)}`,
       clientId: selectedClientId || undefined,
-      clientName,
-      clientEmail,
-      clientPhone,
+      clientName: clientName.trim(),
+      clientEmail: clientEmail.trim(),
+      clientPhone: clientPhone.trim(),
       eventDate,
-      eventType,
+      eventType: resolvedEventType,
       items,
       total,
       status: isEditing ? 'Draft' : 'Sent',
-      createdAt: new Date().toISOString().split('T')[0]
+      createdAt: new Date().toISOString().split('T')[0],
+      notes: notesParts.join(' • ') || undefined,
     };
 
     saveQuotation(quoteData);
@@ -1766,209 +1834,405 @@ const CreateQuotation: React.FC = () => {
     navigate('/dashboard/quotations');
   };
 
-  return (
-    <div className="max-w-4xl mx-auto space-y-6 animate-fade-in-up">
-      <div className="flex items-center gap-4 mb-2">
-        <button onClick={() => navigate(-1)} className="p-2 hover:bg-white/10 rounded-full text-slate-400 transition-soft">
-          <Icons.ArrowLeft size={20} />
-        </button>
-        <LuxuryHeading className="!text-2xl">{isEditing ? `Editar Cotización ${id}` : 'Nueva Cotización'}</LuxuryHeading>
-      </div>
+  const stepHeaders: Record<1 | 2 | 3 | 4, { title: string; subtitle: string }> = {
+    1: {
+      title: '¿Para quién es la cotización?',
+      subtitle: 'Busca y selecciona un cliente registrado o crea uno nuevo.',
+    },
+    2: {
+      title: 'Detalles del evento',
+      subtitle: 'Elige el tipo de celebración, fecha y cantidad de personas.',
+    },
+    3: {
+      title: 'Descripción y recibo de conceptos',
+      subtitle: 'Detalla lo que se realizará en el evento y agrega los conceptos.',
+    },
+    4: {
+      title: 'Vista previa de la cotización',
+      subtitle: 'Revisa toda la información antes de guardar y cotizar.',
+    },
+  };
 
-      <GlassCard className="space-y-8">
-        {/* SECCIÓN SELECTOR DE CLIENTE REGISTRADO O AGREGAR NUEVO CLIENTE */}
-        <div className="p-5 rounded-2xl bg-gold/5 border border-gold/25 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-            <div className="flex-1 space-y-1.5">
-              <label className="text-xs uppercase tracking-widest font-bold text-gold flex items-center gap-1.5">
-                <Icons.Users size={15} />
-                <span>Seleccionar Cliente Registrado</span>
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm">
+      <div className="w-full max-w-2xl bg-white text-[#111827] rounded-[32px] p-6 sm:p-8 shadow-2xl staff-pop-in space-y-6 max-h-[92vh] overflow-y-auto no-scrollbar">
+        {/* Progreso superior estilo Step X/4 */}
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-[#6B7280]">Paso {step}/4</span>
+            <button
+              type="button"
+              onClick={() => navigate('/dashboard/quotations')}
+              className="w-8 h-8 rounded-full bg-[#F3F4F6] hover:bg-gray-200 text-[#111827] flex items-center justify-center transition-colors"
+              aria-label="Cerrar modal"
+            >
+              <Icons.X size={15} />
+            </button>
+          </div>
+          <div className="w-full h-1.5 rounded-full bg-[#F3F4F6] overflow-hidden">
+            <div
+              className="h-full rounded-full bg-[#B4F461] transition-all duration-300"
+              style={{ width: `${(step / 4) * 100}%` }}
+            />
+          </div>
+        </div>
+
+        {/* Título y subtítulo del paso */}
+        <div>
+          <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#111827]">
+            {isEditing ? `Editar Cotización ${id}` : stepHeaders[step].title}
+          </h2>
+          <p className="text-xs sm:text-sm text-[#6B7280] mt-1">{stepHeaders[step].subtitle}</p>
+        </div>
+
+        {/* ================================================================
+            PASO 1: BUSCADOR Y SELECCIÓN DE CLIENTE
+           ================================================================ */}
+        {step === 1 && (
+          <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <div className="relative flex-1">
+                <Icons.Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]" />
+                <input
+                  type="text"
+                  value={clientSearch}
+                  onChange={(e) => setClientSearch(e.target.value)}
+                  placeholder="Buscar cliente por nombre, empresa o teléfono..."
+                  className="w-full pl-10 pr-4 py-2.5 rounded-2xl border border-gray-200 text-sm text-[#111827] placeholder-[#9CA3AF] outline-none focus:border-[#111827]"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsClientModalOpen(true)}
+                className="px-4 py-2.5 rounded-2xl bg-[#111827] text-white text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 hover:opacity-90"
+              >
+                <Icons.UserPlus size={15} />
+                <span>+ Nuevo Cliente</span>
+              </button>
+            </div>
+
+            <div className="space-y-2 max-h-64 overflow-y-auto pr-1 no-scrollbar">
+              {filteredClients.map((c) => {
+                const isSelected = selectedClientId === c.id;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => pickClient(c)}
+                    className={`w-full text-left p-3.5 rounded-2xl border transition-all flex items-center justify-between gap-3 ${
+                      isSelected
+                        ? 'border-[#111827] bg-[#F7FEE7]'
+                        : 'border-gray-200 hover:border-gray-300 bg-white'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div
+                        className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 text-xs font-bold ${
+                          isSelected ? 'bg-[#B4F461] text-[#111827]' : 'bg-[#F3F4F6] text-[#4B5563]'
+                        }`}
+                      >
+                        {isSelected ? <Icons.Check size={16} /> : <Icons.User size={15} />}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-sm font-bold text-[#111827] truncate">{c.name}</div>
+                        <div className="text-xs text-[#6B7280] truncate">
+                          {c.company ? `${c.company} • ` : ''}
+                          {c.phone}
+                        </div>
+                      </div>
+                    </div>
+                    <span className="text-[11px] font-semibold text-[#6B7280] shrink-0">{c.email}</span>
+                  </button>
+                );
+              })}
+
+              {filteredClients.length === 0 && (
+                <div className="text-center py-6 text-xs text-[#6B7280] border border-dashed border-gray-200 rounded-2xl">
+                  No se encontraron clientes con "{clientSearch}".
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ================================================================
+            PASO 2: TIPO DE EVENTO (+ OTRO MANUAL), FECHA Y CANTIDAD PERSONAS
+           ================================================================ */}
+        {step === 2 && (
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <label className="text-xs font-bold text-[#374151]">Tipo de evento:</label>
+              <div className="flex flex-wrap gap-2">
+                {QUOTATION_EVENT_TYPES.map((type) => {
+                  const active = eventType === type;
+                  return (
+                    <button
+                      key={type}
+                      type="button"
+                      onClick={() => setEventType(type)}
+                      className={`px-4 py-2 rounded-full text-xs font-semibold border flex items-center gap-1.5 transition-all ${
+                        active
+                          ? 'border-[#111827] bg-[#F7FEE7] text-[#111827]'
+                          : 'border-gray-200 bg-white text-[#4B5563] hover:border-gray-300'
+                      }`}
+                    >
+                      {active && (
+                        <span className="w-4 h-4 rounded-full bg-[#B4F461] text-[#111827] flex items-center justify-center">
+                          <Icons.Check size={11} />
+                        </span>
+                      )}
+                      <span>{type}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {eventType === 'Otro' && (
+              <div className="space-y-1.5 staff-pop-in">
+                <label className="text-xs font-bold text-[#374151]">
+                  Nombre del evento personalizado *
+                </label>
+                <input
+                  type="text"
+                  value={customEventType}
+                  onChange={(e) => setCustomEventType(e.target.value)}
+                  placeholder="Ej: Lanzamiento de marca, Cena privada, Baby Shower..."
+                  className="w-full px-4 py-3 rounded-2xl border border-gray-200 text-sm text-[#111827] outline-none focus:border-[#111827]"
+                />
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-[#374151]">Fecha del evento *</label>
+                <input
+                  type="date"
+                  value={eventDate}
+                  onChange={(e) => setEventDate(e.target.value)}
+                  className="w-full px-4 py-3 rounded-2xl border border-gray-200 text-sm text-[#111827] outline-none focus:border-[#111827]"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-[#374151]">
+                  Cantidad de personas <span className="font-normal text-[#9CA3AF]">(opcional)</span>
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  value={guestCount}
+                  onChange={(e) => setGuestCount(e.target.value)}
+                  placeholder="Ej: 150"
+                  className="w-full px-4 py-3 rounded-2xl border border-gray-200 text-sm text-[#111827] outline-none focus:border-[#111827]"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ================================================================
+            PASO 3: DESCRIPCIÓN DEL EVENTO + CONCEPTOS EN FORMA DE RECIBO
+           ================================================================ */}
+        {step === 3 && (
+          <div className="space-y-5">
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-[#374151]">
+                Descripción de lo que se hará en el evento
               </label>
-              <LuxurySelect
-                value={selectedClientId}
-                onChange={(val) =>
-                  handleSelectClient({ target: { value: val } } as React.ChangeEvent<HTMLSelectElement>)
-                }
-                icon="Users"
-                className="!py-3 text-sm"
-                placeholder="-- Elige un cliente ya registrado en la base de datos --"
-                options={[
-                  { value: '', label: '-- Elige un cliente ya registrado en la base de datos --' },
-                  ...clients.map((c) => ({
-                    value: c.id,
-                    label: `${c.name}${c.company ? ` (${c.company})` : ''} • ${c.phone}`
-                  }))
-                ]}
+              <textarea
+                rows={2}
+                value={eventDescription}
+                onChange={(e) => setEventDescription(e.target.value)}
+                placeholder="Ej: Montaje floral en tonos blanco y oro, iluminación perimetral y mesa imperial..."
+                className="w-full px-4 py-3 rounded-2xl border border-gray-200 text-sm text-[#111827] outline-none focus:border-[#111827] resize-none"
               />
             </div>
 
-            {/* BOTÓN PARA AGREGAR NUEVO CLIENTE AHÍ MISMO */}
-            <GoldButton
-              type="button"
-              variant="outline"
-              onClick={() => setIsClientModalOpen(true)}
-              className="flex items-center justify-center gap-2 py-3 px-5 text-xs whitespace-nowrap shadow-md hover:bg-gold hover:text-black transition-all"
-            >
-              <Icons.UserPlus size={16} />
-              <span>+ Nuevo Cliente</span>
-            </GoldButton>
-          </div>
-          <p className="text-[11px] text-slate-400 font-light">
-            Al seleccionar un cliente registrado se autocompletarán sus datos automáticamente, o presiona <strong>+ Nuevo Cliente</strong> para registrar uno inmediatamente.
-          </p>
-        </div>
+            {/* Recibo de Conceptos */}
+            <div className="rounded-2xl border border-dashed border-gray-300 bg-[#FAFAFA] p-4 space-y-3">
+              <div className="flex items-center justify-between pb-2 border-b border-dashed border-gray-300">
+                <span className="text-xs font-extrabold uppercase tracking-wider text-[#111827]">
+                  Recibo de Conceptos
+                </span>
+                <button
+                  type="button"
+                  onClick={addItem}
+                  className="px-3 py-1.5 rounded-full bg-[#111827] text-white text-[11px] font-bold flex items-center gap-1"
+                >
+                  <Icons.Plus size={12} />
+                  <span>Agregar</span>
+                </button>
+              </div>
 
-        {/* Datos del Cliente y Evento */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="space-y-2">
-            <label className="text-xs text-slate-500 uppercase tracking-widest font-bold">Nombre del Cliente *</label>
-            <input 
-              type="text" 
-              value={clientName} 
-              onChange={(e) => setClientName(e.target.value)} 
-              className="w-full bg-white/5 border border-gold/10 rounded-xl px-4 py-3 focus:border-gold outline-none transition-soft text-white text-sm" 
-              placeholder="Nombre completo"
-            />
-          </div>
-          <div className="space-y-2">
-            <label className="text-xs text-slate-500 uppercase tracking-widest font-bold">Correo Electrónico *</label>
-            <input 
-              type="email" 
-              value={clientEmail} 
-              onChange={(e) => setClientEmail(e.target.value)} 
-              className="w-full bg-white/5 border border-gold/10 rounded-xl px-4 py-3 focus:border-gold outline-none transition-soft text-white text-sm" 
-              placeholder="email@ejemplo.com"
-            />
-          </div>
-          <div className="space-y-2">
-            <label className="text-xs text-slate-500 uppercase tracking-widest font-bold">Teléfono / WhatsApp</label>
-            <input 
-              type="tel" 
-              value={clientPhone} 
-              onChange={(e) => setClientPhone(e.target.value)} 
-              className="w-full bg-white/5 border border-gold/10 rounded-xl px-4 py-3 focus:border-gold outline-none transition-soft text-white text-sm" 
-              placeholder="+58 412 000 0000"
-            />
-          </div>
-          <div className="space-y-2">
-            <label className="text-xs text-slate-500 uppercase tracking-widest font-bold">Fecha del Evento</label>
-            <input 
-              type="date" 
-              value={eventDate} 
-              onChange={(e) => setEventDate(e.target.value)} 
-              className="w-full bg-white/5 border border-gold/10 rounded-xl px-4 py-3 focus:border-gold outline-none transition-soft text-white text-sm" 
-            />
-          </div>
-          <div className="space-y-2 md:col-span-2">
-            <label className="text-xs text-slate-500 uppercase tracking-widest font-bold">Tipo de Evento</label>
-            <LuxurySelect
-              value={eventType}
-              onChange={(val) => setEventType(val)}
-              icon="Sparkles"
-              className="!py-3 text-sm"
-              options={[
-                { value: 'Boda', label: 'Boda de Ensueño' },
-                { value: 'XV Años', label: 'Fiesta de XV Años' },
-                { value: 'Corporativo', label: 'Evento Corporativo / Gala' },
-                { value: 'Aniversario', label: 'Aniversario' },
-                { value: 'Graduación', label: 'Graduación' },
-                { value: 'Coctel de Bienvenida', label: 'Coctel de Bienvenida' },
-                { value: 'Otro', label: 'Otro Concepto' }
-              ]}
-            />
-          </div>
-        </div>
-
-        {/* Conceptos y Precios */}
-        <div className="space-y-4 pt-6 border-t border-gold/[0.08]">
-          <div className="flex justify-between items-center">
-            <h3 className="text-sm font-bold uppercase tracking-widest text-gold">Conceptos de Decoración</h3>
-            <button 
-              onClick={addItem} 
-              className="flex items-center gap-1.5 text-xs text-gold hover:text-white transition-soft bg-gold/10 px-3.5 py-1.5 rounded-lg border border-gold/20"
-            >
-              <Icons.Plus size={14} /> Agregar Item
-            </button>
-          </div>
-          
-          <div className="space-y-3">
-            {items.map((item) => (
-              <div key={item.id} className="grid grid-cols-12 gap-3 items-end bg-white/5 p-4 rounded-xl border border-gold/[0.08] animate-smooth-scale">
-                <div className="col-span-12 md:col-span-6 space-y-1">
-                  <label className="text-[10px] text-slate-500 uppercase font-bold">Descripción del Concepto</label>
-                  <input 
-                    type="text" 
-                    value={item.description} 
-                    onChange={e => updateItem(item.id, 'description', e.target.value)}
-                    className="w-full bg-white/5 border border-gold/10 rounded-lg px-3 py-2 text-sm focus:border-gold outline-none transition-soft text-white"
-                    placeholder="Ej. Candelabros de cristal y senderos florales"
-                  />
-                </div>
-                <div className="col-span-4 md:col-span-2 space-y-1">
-                  <label className="text-[10px] text-slate-500 uppercase font-bold">Cant.</label>
-                  <input 
-                    type="number" 
-                    value={item.quantity} 
-                    onChange={e => updateItem(item.id, 'quantity', parseInt(e.target.value) || 0)}
-                    className="w-full bg-white/5 border border-gold/10 rounded-lg px-3 py-2 text-sm focus:border-gold outline-none transition-soft text-white"
-                  />
-                </div>
-                <div className="col-span-6 md:col-span-3 space-y-1">
-                  <label className="text-[10px] text-slate-500 uppercase font-bold">P. Unitario ($)</label>
-                  <div className="relative">
-                    <span className="absolute left-2 top-1/2 -translate-y-1/2 text-gold text-xs">$</span>
-                    <input 
-                      type="number" 
-                      value={item.unitPrice} 
-                      onChange={e => updateItem(item.id, 'unitPrice', parseFloat(e.target.value) || 0)}
-                      className="w-full bg-white/5 border border-gold/10 rounded-lg pl-5 pr-3 py-2 text-sm focus:border-gold outline-none transition-soft text-white"
+              <div className="space-y-2.5 max-h-52 overflow-y-auto pr-1 no-scrollbar">
+                {items.map((item) => (
+                  <div key={item.id} className="grid grid-cols-12 gap-2 items-center bg-white p-2.5 rounded-xl border border-gray-200">
+                    <input
+                      type="text"
+                      value={item.description}
+                      onChange={(e) => updateItem(item.id, 'description', e.target.value)}
+                      placeholder="Concepto de decoración..."
+                      className="col-span-12 sm:col-span-6 px-2.5 py-1.5 rounded-lg bg-[#F9FAFB] text-xs text-[#111827] outline-none"
                     />
+                    <input
+                      type="number"
+                      min="1"
+                      value={item.quantity}
+                      onChange={(e) => updateItem(item.id, 'quantity', parseInt(e.target.value, 10) || 0)}
+                      placeholder="Cant."
+                      className="col-span-4 sm:col-span-2 px-2 py-1.5 rounded-lg bg-[#F9FAFB] text-xs text-center font-bold text-[#111827] outline-none"
+                    />
+                    <input
+                      type="number"
+                      min="0"
+                      value={item.unitPrice}
+                      onChange={(e) => updateItem(item.id, 'unitPrice', parseFloat(e.target.value) || 0)}
+                      placeholder="Precio"
+                      className="col-span-6 sm:col-span-3 px-2.5 py-1.5 rounded-lg bg-[#F9FAFB] text-xs font-bold text-[#111827] outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeItem(item.id)}
+                      disabled={items.length === 1}
+                      className="col-span-2 sm:col-span-1 flex items-center justify-center text-rose-500 disabled:opacity-30"
+                    >
+                      <Icons.Trash2 size={15} />
+                    </button>
                   </div>
+                ))}
+              </div>
+
+              <div className="pt-2 border-t border-dashed border-gray-300 text-xs space-y-1">
+                <div className="flex justify-between text-[#6B7280]">
+                  <span>Subtotal</span>
+                  <span>{formatCurrency(subtotal)}</span>
                 </div>
-                <div className="col-span-2 md:col-span-1 flex justify-center pb-1">
-                  <button 
-                    onClick={() => removeItem(item.id)}
-                    className="p-2 text-red-400 hover:bg-red-400/10 rounded-lg transition-soft disabled:opacity-30"
-                    disabled={items.length === 1}
-                  >
-                    <Icons.Trash2 size={18} />
-                  </button>
+                <div className="flex justify-between text-[#6B7280]">
+                  <span>IVA (16%)</span>
+                  <span>{formatCurrency(iva)}</span>
+                </div>
+                <div className="flex justify-between text-sm font-extrabold text-[#111827] pt-1">
+                  <span>Total Estimado</span>
+                  <span>{formatCurrency(total)}</span>
                 </div>
               </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Resumen Financiero y Acciones */}
-        <div className="pt-8 border-t border-gold/[0.08] flex flex-col md:flex-row justify-between items-center gap-6">
-          <div className="space-y-1 text-center md:text-left">
-            <p className="text-xs text-slate-500 uppercase tracking-widest font-bold">Presupuesto Calculado</p>
-            <div className="flex gap-4 text-sm">
-              <span className="text-slate-400">Subtotal: {formatCurrency(subtotal)}</span>
-              <span className="text-slate-400">IVA (16%): {formatCurrency(subtotal * 0.16)}</span>
             </div>
           </div>
-          <div className="flex flex-col items-end gap-4">
-            <div className="text-3xl font-bold text-gold">{formatCurrency(total)}</div>
-            <div className="flex gap-3">
-              <button 
-                onClick={() => navigate(-1)} 
-                className="px-6 py-2.5 border border-gold/20 rounded-full text-xs font-bold uppercase hover:bg-white/10 transition-soft text-slate-300"
+        )}
+
+        {/* ================================================================
+            PASO 4: VISTA PREVIA COMPLETA
+           ================================================================ */}
+        {step === 4 && (
+          <div className="rounded-2xl border border-dashed border-gray-300 bg-[#FAFAFA] p-5 space-y-4">
+            <div className="flex items-start justify-between border-b border-dashed border-gray-300 pb-3">
+              <div>
+                <div className="text-xs font-bold uppercase tracking-wider text-[#6B7280]">Cliente</div>
+                <div className="text-sm font-extrabold text-[#111827]">{clientName}</div>
+                <div className="text-xs text-[#6B7280]">
+                  {clientEmail} {clientPhone ? `• ${clientPhone}` : ''}
+                </div>
+              </div>
+              <div className="text-right">
+                <div className="text-xs font-bold uppercase tracking-wider text-[#6B7280]">Evento</div>
+                <div className="text-sm font-extrabold text-[#111827]">{resolvedEventType}</div>
+                <div className="text-xs text-[#6B7280]">
+                  {eventDate} {guestCount ? `• ${guestCount} personas` : ''}
+                </div>
+              </div>
+            </div>
+
+            {eventDescription.trim() && (
+              <div className="text-xs text-[#374151] bg-white p-3 rounded-xl border border-gray-200">
+                <span className="font-bold text-[#111827]">Descripción: </span>
+                {eventDescription}
+              </div>
+            )}
+
+            <div className="space-y-1.5 text-xs">
+              {items.map((it) => (
+                <div key={it.id} className="flex justify-between items-center py-1 border-b border-gray-100">
+                  <span className="text-[#374151]">
+                    {it.quantity}× {it.description}
+                  </span>
+                  <span className="font-bold text-[#111827]">
+                    {formatCurrency(it.quantity * it.unitPrice)}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <div className="pt-2 border-t border-dashed border-gray-300 space-y-1 text-xs">
+              <div className="flex justify-between text-[#6B7280]">
+                <span>Subtotal</span>
+                <span>{formatCurrency(subtotal)}</span>
+              </div>
+              <div className="flex justify-between text-[#6B7280]">
+                <span>IVA (16%)</span>
+                <span>{formatCurrency(iva)}</span>
+              </div>
+              <div className="flex justify-between text-base font-extrabold text-[#111827] pt-1">
+                <span>Total</span>
+                <span>{formatCurrency(total)}</span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Pie de navegación del Modal */}
+        <div className="pt-2 flex items-center justify-end gap-2.5">
+          {step === 1 ? (
+            <button
+              type="button"
+              onClick={() => navigate('/dashboard/quotations')}
+              className="px-5 py-2.5 rounded-2xl bg-[#F3F4F6] hover:bg-gray-200 text-xs font-bold text-[#111827] transition-colors"
+            >
+              Cancelar
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3 | 4) : 1))}
+              className="px-5 py-2.5 rounded-2xl bg-[#F3F4F6] hover:bg-gray-200 text-xs font-bold text-[#111827] transition-colors"
+            >
+              Atrás
+            </button>
+          )}
+
+          {step < 4 ? (
+            <button
+              type="button"
+              onClick={handleNext}
+              className="px-6 py-2.5 rounded-2xl bg-[#B4F461] hover:bg-[#a3e64d] text-xs font-extrabold text-[#111827] transition-all"
+            >
+              Siguiente
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => navigate('/dashboard/quotations')}
+                className="px-5 py-2.5 rounded-2xl bg-[#F3F4F6] hover:bg-gray-200 text-xs font-bold text-[#111827] transition-colors"
               >
                 Cancelar
               </button>
-              <GoldButton onClick={handleSave} className="!px-8">
-                {isEditing ? 'Actualizar Cotización' : 'Guardar y Generar PDF'}
-              </GoldButton>
-            </div>
-          </div>
+              <button
+                type="button"
+                onClick={handleSave}
+                className="px-6 py-2.5 rounded-2xl bg-[#B4F461] hover:bg-[#a3e64d] text-xs font-extrabold text-[#111827] transition-all shadow-sm"
+              >
+                Guardar y Cotizar
+              </button>
+            </>
+          )}
         </div>
-      </GlassCard>
+      </div>
 
       {/* MODAL IN-SITU PARA AGREGAR NUEVO CLIENTE */}
-      <ClientModal 
-        isOpen={isClientModalOpen} 
-        onClose={() => setIsClientModalOpen(false)} 
+      <ClientModal
+        isOpen={isClientModalOpen}
+        onClose={() => setIsClientModalOpen(false)}
         onClientSaved={handleClientSavedFromModal}
       />
     </div>
