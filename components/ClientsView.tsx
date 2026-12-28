@@ -149,49 +149,83 @@ export const ClientsView: React.FC = () => {
       <div
         key={client.id}
         onClick={() => setSelectedClientDetail(client)}
-        className="cursor-pointer transition-all duration-300 group flex flex-col justify-between relative overflow-hidden rounded-2xl p-6 bg-white/[0.025] hover:bg-white/[0.05] border border-gold/15 hover:border-gold/45 hover:-translate-y-1 shadow-lg"
+        className="cursor-pointer transition-all duration-300 group rounded-[24px] p-4 sm:p-5 bg-white ring-1 ring-black/[0.05] shadow-[0_8px_24px_-10px_rgba(17,24,39,0.08)] hover:-translate-y-1 staff-fade-up"
       >
-        <div className="absolute -top-10 -right-10 w-28 h-28 bg-gold/5 rounded-full blur-2xl group-hover:bg-gold/15 transition-all pointer-events-none" />
-
+        {/* Fila superior estilo tarjeta compacta */}
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-gold/15 border border-gold/30 text-gold flex items-center justify-center font-bold text-base shadow-md transition-transform group-hover:scale-105 shrink-0">
-            <MaterialIcon name={getClientIconName(client)} size={24} />
+          <div className="w-16 h-16 rounded-[18px] bg-[#1F1F23] text-[#FACC15] flex items-center justify-center shadow-md transition-transform duration-300 group-hover:scale-105 shrink-0">
+            <Icons.User size={28} />
           </div>
+
           <div className="min-w-0 flex-1">
-            <h4 className="luxury-font font-bold text-lg text-white group-hover:text-gold transition-colors truncate">
+            <h4 className="font-extrabold text-lg text-[#1F1F23] leading-tight truncate">
               {client.name}
             </h4>
-            <p className="text-xs text-slate-400 flex items-center gap-1.5 mt-0.5 truncate">
-              {client.company && client.company.trim().length > 0 ? (
-                <Icons.Briefcase size={12} className="text-gold shrink-0" />
-              ) : (
-                <Icons.User size={12} className="text-gold shrink-0" />
-              )}
-              <span className="truncate">{entityLabel}</span>
+            <p className="text-xs text-[#7A766E] truncate mt-0.5">
+              {entityLabel}
             </p>
+
+            <div className="flex items-center justify-between mt-2.5">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSelectedClientDetail(client);
+                }}
+                className="px-4 py-1 rounded-full bg-[#1F1F23] text-white text-[11px] font-bold tracking-wide hover:opacity-90 transition-all"
+              >
+                VER
+              </button>
+              <Icons.ArrowUpRight
+                size={16}
+                className="text-[#7A766E] group-hover:text-[#1F1F23] transition-colors"
+              />
+            </div>
           </div>
         </div>
 
-        <div className="mt-5 pt-3.5 border-t border-gold/10 flex items-center justify-between">
-          <span
-            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold ${
-              activeQuotesCount > 0
-                ? 'bg-gold/15 text-gold border border-gold/30'
-                : 'bg-white/[0.04] text-slate-400 border border-white/10'
-            }`}
-          >
-            <Icons.FileText size={12} />
-            <span>
-              {activeQuotesCount > 0
-                ? `${activeQuotesCount} ${activeQuotesCount === 1 ? 'cotización activa' : 'cotizaciones activas'}`
-                : 'Sin cotizaciones activas'}
-            </span>
-          </span>
+        {/* Fila inferior compacta: Cotizaciones activas + métricas */}
+        <div className="mt-4 pt-3 border-t border-black/[0.06] grid grid-cols-3 gap-2 text-center">
+          <div>
+            <div className="text-[9px] font-bold uppercase tracking-wider text-[#7A766E]">
+              Cotizaciones
+            </div>
+            <div className="text-sm font-extrabold text-[#1F1F23] mt-0.5">
+              {activeQuotesCount}
+            </div>
+            <div className="text-[10px] font-semibold text-[#7A766E]">
+              {activeQuotesCount > 0 ? 'Activas' : 'Ninguna'}
+            </div>
+          </div>
 
-          <span className="text-xs font-semibold text-slate-400 group-hover:text-gold flex items-center gap-1 transition-colors">
-            <span>Abrir</span>
-            <Icons.ArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
-          </span>
+          <div>
+            <div className="text-[9px] font-bold uppercase tracking-wider text-[#7A766E]">
+              Eventos
+            </div>
+            <div className="text-sm font-extrabold text-[#1F1F23] mt-0.5">
+              {client.eventsCount || 0}
+            </div>
+            <div className="text-[10px] font-semibold text-[#7A766E]">
+              {client.eventInterest || 'General'}
+            </div>
+          </div>
+
+          <div>
+            <div className="text-[9px] font-bold uppercase tracking-wider text-[#7A766E]">
+              Estado
+            </div>
+            <div className="mt-1">
+              <span
+                className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                  client.status === 'Activo'
+                    ? 'bg-[#FACC15] text-[#1F1F23]'
+                    : 'bg-[#F7F4ED] text-[#7A766E]'
+                }`}
+              >
+                {client.status}
+              </span>
+            </div>
+          </div>
         </div>
       </div>
     );
