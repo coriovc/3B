@@ -282,15 +282,30 @@ const generateQuotationPDF = async (data: Quotation | Invoice) => {
 // --- CALENDAR COMPONENT ---
 
 const MasterCalendar: React.FC = () => {
+  const { isDark } = useTheme();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [events, setEvents] = useState<EventItem[]>([]);
-  const [payments, setPayments] = useState<PaymentItem[]>([]);
+  const [statusFilter, setStatusFilter] = useState<'All' | EventItem['status']>('All');
   const [modalEvent, setModalEvent] = useState<EventItem | null>(null);
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+
+  const [newEvt, setNewEvt] = useState({
+    title: '',
+    clientName: '',
+    clientEmail: '',
+    clientPhone: '',
+    date: new Date().toISOString().split('T')[0],
+    location: '',
+    theme: 'Boda',
+    guestCount: 120,
+    budget: 150000,
+    status: 'Pending' as EventItem['status'],
+    notes: '',
+  });
 
   const loadData = () => {
     setEvents(getEvents());
-    setPayments(getPayments());
   };
 
   useEffect(() => {
@@ -300,7 +315,7 @@ const MasterCalendar: React.FC = () => {
   }, []);
 
   const handleUpdateCalendarEventStatus = (id: string, newStatus: EventItem['status']) => {
-    const target = events.find(e => e.id === id);
+    const target = events.find((e) => e.id === id);
     if (target) {
       const updated = { ...target, status: newStatus };
       saveEvent(updated);
@@ -309,137 +324,570 @@ const MasterCalendar: React.FC = () => {
     }
   };
 
+  const openCreateForDate = (isoDate?: string) => {
+    const targetIso =
+      isoDate ||
+      `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, '0')}-${String(
+        selectedDate.getDate()
+      ).padStart(2, '0')}`;
+    setNewEvt({
+      title: '',
+      clientName: '',
+      clientEmail: '',
+      clientPhone: '',
+      date: targetIso,
+      location: '',
+      theme: 'Boda',
+      guestCount: 120,
+      budget: 150000,
+      status: 'Pending',
+      notes: '',
+    });
+    setIsCreateOpen(true);
+  };
+
+  const handleCreateEvent = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newEvt.title.trim() || !newEvt.clientName.trim() || !newEvt.date) {
+      alert('Completa al menos Título, Cliente y Fecha.');
+      return;
+    }
+    const created: EventItem = {
+      id: `EV-${Date.now().toString().slice(-4)}`,
+      title: newEvt.title.trim(),
+      clientName: newEvt.clientName.trim(),
+      clientEmail: newEvt.clientEmail.trim() || 'contacto@3bdecoraciones.com',
+      clientPhone: newEvt.clientPhone.trim() || '+58 412 000 0000',
+      date: newEvt.date,
+      location: newEvt.location.trim() || 'Por definir',
+      theme: newEvt.theme.trim() || 'Especial',
+      guestCount: Number(newEvt.guestCount) || 100,
+      budget: Number(newEvt.budget) || 0,
+      status: newEvt.status,
+      assignedTeam: [],
+      notes: newEvt.notes.trim() || undefined,
+    };
+    saveEvent(created);
+    setIsCreateOpen(false);
+    const d = new Date(`${created.date}T12:00:00`);
+    if (!isNaN(d.getTime())) {
+      setSelectedDate(d);
+      setCurrentDate(new Date(d.getFullYear(), d.getMonth(), 1));
+    }
+    loadData();
+  };
+
   const daysInMonth = (year: number, month: number) => new Date(year, month + 1, 0).getDate();
   const firstDayOfMonth = (year: number, month: number) => new Date(year, month, 1).getDay();
 
   const prevMonth = () => setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1));
   const nextMonth = () => setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1));
 
-  const monthName = currentDate.toLocaleString('es-ES', { month: 'long' });
-  const year = currentDate.getFullYear();
+  const filteredEvents = useMemo(() => {
+    if (statusFilter === 'All') return events;
+    return events.filter((e) => e.status === statusFilter);
+  }, [events, statusFilter]);
 
   const calendarDays = useMemo(() => {
     const totalDays = daysInMonth(currentDate.getFullYear(), currentDate.getMonth());
     const startOffset = firstDayOfMonth(currentDate.getFullYear(), currentDate.getMonth());
-    const days = [];
+    const days: Array<{ day: number; date: string; events: EventItem[]; fullDate: Date } | null> = [];
     for (let i = 0; i < startOffset; i++) days.push(null);
     for (let d = 1; d <= totalDays; d++) {
       const dateStr = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-      const dayEvents = events.filter(e => e.date === dateStr);
-      const dayPayments = payments.filter(p => p.date === dateStr);
-      days.push({ day: d, date: dateStr, events: dayEvents, payments: dayPayments, fullDate: new Date(currentDate.getFullYear(), currentDate.getMonth(), d) });
+      const dayEvents = filteredEvents.filter((e) => e.date === dateStr);
+      days.push({
+        day: d,
+        date: dateStr,
+        events: dayEvents,
+        fullDate: new Date(currentDate.getFullYear(), currentDate.getMonth(), d),
+      });
     }
     return days;
-  }, [currentDate, events, payments]);
+  }, [currentDate, filteredEvents]);
 
-  const selectedDayItems = useMemo(() => {
-    const y = selectedDate.getFullYear();
-    const m = String(selectedDate.getMonth() + 1).padStart(2, '0');
-    const d = String(selectedDate.getDate()).padStart(2, '0');
-    const dateStr = `${y}-${m}-${d}`;
-    const dayEvents = events.filter(e => e.date === dateStr);
-    const dayPayments = payments.filter(p => p.date === dateStr);
-    return { events: dayEvents, payments: dayPayments };
-  }, [selectedDate, events, payments]);
+  const selectedDateIso = `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, '0')}-${String(
+    selectedDate.getDate()
+  ).padStart(2, '0')}`;
+
+  const selectedDayEvents = useMemo(
+    () => filteredEvents.filter((e) => e.date === selectedDateIso),
+    [filteredEvents, selectedDateIso]
+  );
+
+  const weekStripDays = useMemo(() => {
+    const start = new Date(selectedDate);
+    start.setDate(selectedDate.getDate() - selectedDate.getDay());
+    const labels = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+    return labels.map((label, idx) => {
+      const d = new Date(start);
+      d.setDate(start.getDate() + idx);
+      return {
+        label,
+        num: d.getDate(),
+        fullDate: d,
+        isSelected: d.toDateString() === selectedDate.toDateString(),
+      };
+    });
+  }, [selectedDate]);
+
+  const upcomingTimeline = useMemo(() => {
+    return [...filteredEvents].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  }, [filteredEvents]);
+
+  const statusMeta = (status: EventItem['status']) => {
+    switch (status) {
+      case 'Confirmed':
+        return {
+          label: 'Confirmado',
+          dot: 'bg-sky-500',
+          pill: 'bg-sky-100 text-sky-800',
+          card: isDark ? 'bg-sky-500/10 ring-1 ring-sky-500/25' : 'bg-sky-50/90 ring-1 ring-sky-200/70',
+        };
+      case 'Completed':
+        return {
+          label: 'Completado',
+          dot: 'bg-emerald-500',
+          pill: 'bg-emerald-100 text-emerald-800',
+          card: isDark ? 'bg-emerald-500/10 ring-1 ring-emerald-500/25' : 'bg-emerald-50/90 ring-1 ring-emerald-200/70',
+        };
+      case 'Cancelled':
+        return {
+          label: 'Cancelado',
+          dot: 'bg-rose-500',
+          pill: 'bg-rose-100 text-rose-800',
+          card: isDark ? 'bg-rose-500/10 ring-1 ring-rose-500/25' : 'bg-rose-50/90 ring-1 ring-rose-200/70',
+        };
+      default:
+        return {
+          label: 'Pendiente',
+          dot: 'bg-amber-400',
+          pill: 'bg-amber-100 text-amber-800',
+          card: isDark ? 'bg-amber-500/10 ring-1 ring-amber-500/25' : 'bg-amber-50/90 ring-1 ring-amber-200/70',
+        };
+    }
+  };
+
+  const monthShort = currentDate.toLocaleDateString('es-ES', { month: 'short', year: 'numeric' });
+  const selectedWeekday = selectedDate.toLocaleDateString('es-ES', { weekday: 'long' });
+
+  const ui = {
+    card: isDark
+      ? 'bg-[#1C1C21] ring-1 ring-white/[0.08] shadow-xl'
+      : 'bg-white ring-1 ring-black/[0.04] shadow-[0_14px_38px_-14px_rgba(17,24,39,0.09)]',
+    inner: isDark ? 'bg-[#25252B]' : 'bg-[#F8F8FA]',
+    heading: isDark ? 'text-white' : 'text-[#111827]',
+    muted: isDark ? 'text-[#A1A1AA]' : 'text-gray-400',
+    input: isDark
+      ? 'bg-[#25252B] text-white ring-1 ring-white/10'
+      : 'bg-[#F7F4ED] text-[#111827] ring-1 ring-black/10',
+  };
 
   return (
-    <div className="animate-fade-in-up space-y-6">
-      <div className="flex justify-between items-center">
-        <div>
-          <LuxuryHeading className="!text-3xl capitalize">{monthName} {year}</LuxuryHeading>
-          <p className="text-slate-500 text-sm mt-1">Calendario Maestro de Operaciones</p>
-        </div>
-        <div className="flex gap-2">
-          <button onClick={prevMonth} className="p-2 liquid-glass rounded-xl hover:text-gold transition-soft"><Icons.ChevronLeft size={24} /></button>
-          <button onClick={() => setCurrentDate(new Date())} className="px-4 liquid-glass rounded-xl text-xs font-bold uppercase tracking-widest hover:text-gold transition-soft">Hoy</button>
-          <button onClick={nextMonth} className="p-2 liquid-glass rounded-xl hover:text-gold transition-soft"><Icons.ChevronRight size={24} /></button>
-        </div>
-      </div>
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-        <div className="lg:col-span-3">
-          <GlassCard className="!p-0 overflow-hidden border-gold/[0.08]">
-            <div className="grid grid-cols-7 border-b border-gold/[0.08] bg-white/5">
-              {['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'].map(d => (
-                <div key={d} className="py-4 text-center text-[10px] uppercase font-bold tracking-widest text-slate-500">{d}</div>
-              ))}
+    <div className="space-y-5 font-sans">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* COLUMNA IZQUIERDA (5 cols): CALENDARIO ESTILO IMAGEN + EVENTOS DEL DÍA */}
+        <div className={`lg:col-span-5 rounded-[32px] p-5 sm:p-6 ${ui.card} staff-fade-up space-y-5`}>
+          {/* Encabezado Mes */}
+          <div className="flex items-center justify-between">
+            <div>
+              <span className={`text-sm sm:text-base font-extrabold capitalize ${ui.heading}`}>
+                {selectedDate.getDate()} {monthShort}
+              </span>
+              <span className={`text-sm font-medium ml-1.5 capitalize ${ui.muted}`}>
+                {selectedWeekday}
+              </span>
             </div>
-            <div className="grid grid-cols-7">
-              {calendarDays.map((dayObj, idx) => {
-                if (!dayObj) return <div key={`empty-${idx}`} className="h-24 md:h-32 border-b border-r border-gold/[0.08] opacity-20" />;
-                const isToday = new Date().toDateString() === dayObj.fullDate.toDateString();
-                const isSelected = selectedDate.toDateString() === dayObj.fullDate.toDateString();
+            <div className="flex items-center gap-1">
+              <button
+                onClick={prevMonth}
+                className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${ui.inner} ${ui.heading}`}
+              >
+                <Icons.ChevronLeft size={16} />
+              </button>
+              <button
+                onClick={nextMonth}
+                className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${ui.inner} ${ui.heading}`}
+              >
+                <Icons.ChevronRight size={16} />
+              </button>
+            </div>
+          </div>
+
+          {/* Días de la semana */}
+          <div className={`grid grid-cols-7 text-center text-[11px] font-semibold ${ui.muted}`}>
+            <div>Dom</div><div>Lun</div><div>Mar</div><div>Mié</div><div>Jue</div><div>Vie</div><div>Sáb</div>
+          </div>
+
+          {/* Cuadrícula del mes */}
+          <div className="grid grid-cols-7 gap-y-2 text-center">
+            {calendarDays.map((dayObj, idx) => {
+              if (!dayObj) return <div key={`empty-${idx}`} />;
+              const isSelected = selectedDate.toDateString() === dayObj.fullDate.toDateString();
+              return (
+                <button
+                  key={dayObj.date}
+                  type="button"
+                  onClick={() => setSelectedDate(dayObj.fullDate)}
+                  className="flex flex-col items-center justify-center py-0.5"
+                >
+                  <span
+                    className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
+                      isSelected
+                        ? isDark
+                          ? 'bg-[#FACC15] text-[#111827] shadow-md scale-105'
+                          : 'bg-[#111827] text-white shadow-md scale-105'
+                        : `${ui.heading} hover:bg-black/5`
+                    }`}
+                  >
+                    {dayObj.day}
+                  </span>
+                  <div className="flex items-center justify-center gap-0.5 h-2 mt-0.5">
+                    {dayObj.events.slice(0, 3).map((ev) => (
+                      <span key={ev.id} className={`w-1.5 h-1.5 rounded-full ${statusMeta(ev.status).dot}`} />
+                    ))}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Eventos del Día Seleccionado + Botón Crear (+) */}
+          <div className="pt-4 border-t border-black/5 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <h3 className={`text-base font-extrabold ${ui.heading}`}>Eventos del Día</h3>
+                <span
+                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                    selectedDayEvents.length === 0
+                      ? 'bg-emerald-100 text-emerald-700'
+                      : 'bg-amber-100 text-amber-800'
+                  }`}
+                >
+                  {selectedDayEvents.length === 0 ? 'Disponible' : `${selectedDayEvents.length} Agendado(s)`}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => openCreateForDate(selectedDateIso)}
+                title="Agendar nuevo evento en esta fecha"
+                className="w-8 h-8 rounded-full bg-[#6D28D9] text-white flex items-center justify-center shadow-md hover:scale-105 transition-transform"
+              >
+                <Icons.Plus size={16} />
+              </button>
+            </div>
+
+            <div className="space-y-2.5">
+              {selectedDayEvents.length === 0 ? (
+                <div className={`rounded-2xl p-4 text-center ${ui.inner}`}>
+                  <div className={`text-xs font-bold ${ui.heading}`}>Fecha disponible</div>
+                  <div className={`text-[11px] mt-0.5 ${ui.muted}`}>
+                    Presiona + para guardar un evento el {selectedDateIso}
+                  </div>
+                </div>
+              ) : (
+                selectedDayEvents.map((ev) => {
+                  const meta = statusMeta(ev.status);
+                  return (
+                    <div
+                      key={ev.id}
+                      onClick={() => setModalEvent(ev)}
+                      className={`p-3.5 rounded-2xl ${ui.inner} cursor-pointer transition-all hover:-translate-y-0.5 flex items-start justify-between gap-3`}
+                    >
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        <span className={`w-2.5 h-2.5 rounded-full mt-1.5 shrink-0 ${meta.dot}`} />
+                        <div className="min-w-0">
+                          <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${meta.pill} mb-1`}>
+                            {meta.label}
+                          </span>
+                          <div className={`text-xs sm:text-sm font-bold truncate ${ui.heading}`}>{ev.title}</div>
+                          <div className={`text-[11px] truncate ${ui.muted}`}>
+                            {ev.location} • {ev.clientName}
+                          </div>
+                        </div>
+                      </div>
+                      <Icons.ChevronRight size={15} className={`${ui.muted} shrink-0 mt-1`} />
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* COLUMNA DERECHA (7 cols): TIRA SEMANAL + TIMELINE DE PRÓXIMOS EVENTOS */}
+        <div className={`lg:col-span-7 rounded-[32px] p-5 sm:p-6 ${ui.card} staff-fade-up space-y-5`} style={{ animationDelay: '80ms' }}>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span className={`text-[11px] font-semibold block ${ui.muted}`}>Esta semana</span>
+              <h2 className={`text-base sm:text-lg font-extrabold capitalize ${ui.heading}`}>
+                Timeline de Próximos Eventos
+              </h2>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { key: 'All', label: 'Todos' },
+                  { key: 'Pending', label: 'Pendientes' },
+                  { key: 'Confirmed', label: 'Confirmados' },
+                  { key: 'Completed', label: 'Completados' },
+                  { key: 'Cancelled', label: 'Cancelados' },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.key}
+                  onClick={() => setStatusFilter(f.key)}
+                  className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-all ${
+                    statusFilter === f.key
+                      ? isDark
+                        ? 'bg-[#FACC15] text-[#111827]'
+                        : 'bg-[#111827] text-white'
+                      : `${ui.inner} ${ui.muted}`
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => openCreateForDate(selectedDateIso)}
+                className="w-8 h-8 rounded-full bg-[#6D28D9] text-white flex items-center justify-center shadow-md hover:scale-105 transition-transform ml-1"
+                title="Nuevo Evento"
+              >
+                <Icons.Plus size={15} />
+              </button>
+            </div>
+          </div>
+
+          {/* Tira Semanal */}
+          <div className="grid grid-cols-7 gap-1 text-center pb-3 border-b border-black/5">
+            {weekStripDays.map((w) => (
+              <button
+                key={w.label + w.num}
+                type="button"
+                onClick={() => setSelectedDate(w.fullDate)}
+                className="flex flex-col items-center gap-1 py-1"
+              >
+                <span className={`text-[10px] font-semibold ${w.isSelected ? ui.heading : ui.muted}`}>
+                  {w.label}
+                </span>
+                <span
+                  className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
+                    w.isSelected
+                      ? isDark
+                        ? 'bg-[#FACC15] text-[#111827]'
+                        : 'bg-[#111827] text-white shadow-sm'
+                      : `${ui.muted} hover:bg-black/5`
+                  }`}
+                >
+                  {w.num}
+                </span>
+              </button>
+            ))}
+          </div>
+
+          {/* Lista Timeline */}
+          <div className="space-y-3.5 max-h-[560px] overflow-y-auto pr-1 no-scrollbar">
+            {upcomingTimeline.length === 0 ? (
+              <div className={`py-10 text-center text-xs ${ui.muted}`}>
+                No hay eventos con este filtro.
+              </div>
+            ) : (
+              upcomingTimeline.map((ev, idx) => {
+                const meta = statusMeta(ev.status);
+                const dObj = new Date(`${ev.date}T12:00:00`);
+                const dayNum = isNaN(dObj.getTime()) ? '--' : dObj.getDate();
+                const monStr = isNaN(dObj.getTime())
+                  ? ''
+                  : dObj.toLocaleDateString('es-ES', { month: 'short' }).toUpperCase();
+
                 return (
-                  <div key={dayObj.date} onClick={() => setSelectedDate(dayObj.fullDate)} className={`h-24 md:h-32 border-b border-r border-gold/[0.08] p-2 cursor-pointer transition-soft relative group overflow-hidden ${isSelected ? 'bg-gold/5' : 'hover:bg-white/5'}`}>
-                    <div className={`text-sm font-bold w-7 h-7 flex items-center justify-center rounded-lg transition-soft ${isToday ? 'bg-gold text-black shadow-lg shadow-gold/20' : isSelected ? 'text-gold' : 'text-slate-400'}`}>{dayObj.day}</div>
-                    <div className="mt-2 space-y-1">
-                      {dayObj.events.slice(0, 2).map(e => (
-                        <div key={e.id} className="text-[10px] p-1 rounded bg-gold/20 text-gold truncate border border-gold/30">
-                          {e.title}
+                  <div
+                    key={ev.id}
+                    style={{ animationDelay: `${Math.min(idx * 45, 280)}ms` }}
+                    className="flex items-stretch gap-3 sm:gap-4 staff-fade-up"
+                  >
+                    {/* Columna de Fecha Timeline */}
+                    <div className="w-11 shrink-0 flex flex-col items-center pt-2">
+                      <span className={`text-sm font-extrabold leading-none ${ui.heading}`}>{dayNum}</span>
+                      <span className={`text-[10px] font-bold mt-0.5 ${ui.muted}`}>{monStr}</span>
+                      <div className="w-px flex-1 bg-black/10 mt-2" />
+                    </div>
+
+                    {/* Tarjeta Pastel Clicable */}
+                    <div
+                      onClick={() => setModalEvent(ev)}
+                      className={`flex-1 rounded-2xl p-4 ${meta.card} cursor-pointer transition-all duration-300 hover:-translate-y-0.5 space-y-2`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <h4 className={`text-sm font-bold leading-snug ${ui.heading}`}>{ev.title}</h4>
+                          <p className={`text-[11px] mt-0.5 ${ui.muted}`}>{ev.theme}</p>
                         </div>
-                      ))}
-                      {dayObj.payments.slice(0, 1).map(p => (
-                        <div key={p.id} className="text-[10px] p-1 rounded bg-red-500/10 text-red-400 truncate border border-red-500/20">
-                          {p.title}
-                        </div>
-                      ))}
+                        <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0 ${meta.pill}`}>
+                          {meta.label}
+                        </span>
+                      </div>
+
+                      <div className={`flex flex-wrap items-center justify-between gap-2 text-[11px] ${ui.muted}`}>
+                        <span className="truncate">
+                          📍 {ev.location} • {ev.clientName}
+                        </span>
+                        <span className={`font-bold ${ui.heading}`}>{formatCurrency(ev.budget)}</span>
+                      </div>
                     </div>
                   </div>
                 );
-              })}
-            </div>
-          </GlassCard>
-        </div>
-        <div className="lg:col-span-1 space-y-4">
-          <GlassCard>
-            <h4 className="text-sm font-bold uppercase tracking-wider text-gold mb-3 flex items-center gap-2">
-              <Icons.Calendar size={16} />
-              <span>{selectedDate.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
-            </h4>
-            <div className="space-y-3">
-              {selectedDayItems.events.length === 0 && selectedDayItems.payments.length === 0 ? (
-                <p className="text-xs text-slate-500">Sin actividades agendadas para este día.</p>
-              ) : (
-                <>
-                  {selectedDayItems.events.map(e => (
-                    <div key={e.id} className="p-3.5 rounded-2xl bg-gold/10 border border-gold/25 space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[10px] uppercase font-bold text-gold">{e.status}</span>
-                        <span className="text-[10px] text-slate-400">{e.guestCount} inv.</span>
-                      </div>
-                      <h5 className="font-bold text-white text-sm leading-snug">{e.title}</h5>
-                      <p className="text-xs text-slate-300">{e.clientName} • {formatCurrency(e.budget)}</p>
-                      {e.location && (
-                        <p className="text-[11px] text-slate-400 truncate">{e.location}</p>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => setModalEvent(e)}
-                        className="w-full mt-1 py-2 px-3 rounded-xl bg-gold text-black hover:bg-[#D4AF37] text-[11px] font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all shadow-md shadow-gold/20"
-                      >
-                        <MaterialIcon name="visibility" size={14} />
-                        <span>Ver toda la información</span>
-                      </button>
-                    </div>
-                  ))}
-                  {selectedDayItems.payments.map(p => (
-                    <div key={p.id} className="p-3 rounded-xl bg-red-500/10 border border-red-500/20">
-                      <span className="text-[10px] uppercase font-bold text-red-400">{p.type}</span>
-                      <h5 className="font-bold text-white text-sm">{p.title}</h5>
-                      <p className="text-xs text-slate-400">{formatCurrency(p.amount)}</p>
-                    </div>
-                  ))}
-                </>
-              )}
-            </div>
-          </GlassCard>
+              })
+            )}
+          </div>
         </div>
       </div>
 
+      {/* Modal Detalle Completo del Evento + Botón Confirmar si está Pendiente */}
       <EventDetailModal
         event={modalEvent}
         onClose={() => setModalEvent(null)}
         onUpdateStatus={handleUpdateCalendarEventStatus}
       />
+
+      {/* Modal Rápido para Guardar Nuevo Evento desde el Calendario */}
+      {isCreateOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div className={`w-full max-w-lg rounded-[28px] p-6 ${ui.card} staff-pop-in space-y-4 max-h-[90vh] overflow-y-auto no-scrollbar`}>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-2xl bg-[#6D28D9] text-white flex items-center justify-center">
+                  <Icons.CalendarPlus size={18} />
+                </div>
+                <div>
+                  <h3 className={`text-base font-bold ${ui.heading}`}>Agendar Nuevo Evento</h3>
+                  <p className={`text-xs ${ui.muted}`}>Se guardará en MySQL y en la Timeline</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setIsCreateOpen(false)}
+                className={`w-8 h-8 rounded-full flex items-center justify-center ${ui.inner} ${ui.heading}`}
+              >
+                <Icons.X size={15} />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateEvent} className="space-y-3">
+              <div>
+                <label className={`block text-xs font-semibold mb-1 ${ui.heading}`}>Título del Evento *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Ej: Boda Sofía & Mateo"
+                  value={newEvt.title}
+                  onChange={(e) => setNewEvt({ ...newEvt, title: e.target.value })}
+                  className={`w-full px-4 py-2.5 rounded-2xl text-xs outline-none ${ui.input}`}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className={`block text-xs font-semibold mb-1 ${ui.heading}`}>Cliente *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Nombre del cliente"
+                    value={newEvt.clientName}
+                    onChange={(e) => setNewEvt({ ...newEvt, clientName: e.target.value })}
+                    className={`w-full px-4 py-2.5 rounded-2xl text-xs outline-none ${ui.input}`}
+                  />
+                </div>
+                <div>
+                  <label className={`block text-xs font-semibold mb-1 ${ui.heading}`}>Fecha *</label>
+                  <input
+                    type="date"
+                    required
+                    value={newEvt.date}
+                    onChange={(e) => setNewEvt({ ...newEvt, date: e.target.value })}
+                    className={`w-full px-4 py-2.5 rounded-2xl text-xs outline-none ${ui.input}`}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className={`block text-xs font-semibold mb-1 ${ui.heading}`}>Locación / Salón</label>
+                  <input
+                    type="text"
+                    placeholder="Ej: Quinta Esmeralda"
+                    value={newEvt.location}
+                    onChange={(e) => setNewEvt({ ...newEvt, location: e.target.value })}
+                    className={`w-full px-4 py-2.5 rounded-2xl text-xs outline-none ${ui.input}`}
+                  />
+                </div>
+                <div>
+                  <label className={`block text-xs font-semibold mb-1 ${ui.heading}`}>Temática</label>
+                  <input
+                    type="text"
+                    placeholder="Ej: Boda Imperial"
+                    value={newEvt.theme}
+                    onChange={(e) => setNewEvt({ ...newEvt, theme: e.target.value })}
+                    className={`w-full px-4 py-2.5 rounded-2xl text-xs outline-none ${ui.input}`}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2.5">
+                <div>
+                  <label className={`block text-xs font-semibold mb-1 ${ui.heading}`}>Invitados</label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={newEvt.guestCount}
+                    onChange={(e) => setNewEvt({ ...newEvt, guestCount: Number(e.target.value) })}
+                    className={`w-full px-3 py-2.5 rounded-2xl text-xs outline-none ${ui.input}`}
+                  />
+                </div>
+                <div>
+                  <label className={`block text-xs font-semibold mb-1 ${ui.heading}`}>Presupuesto</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1000"
+                    value={newEvt.budget}
+                    onChange={(e) => setNewEvt({ ...newEvt, budget: Number(e.target.value) })}
+                    className={`w-full px-3 py-2.5 rounded-2xl text-xs outline-none ${ui.input}`}
+                  />
+                </div>
+                <div>
+                  <label className={`block text-xs font-semibold mb-1 ${ui.heading}`}>Estado</label>
+                  <select
+                    value={newEvt.status}
+                    onChange={(e) => setNewEvt({ ...newEvt, status: e.target.value as EventItem['status'] })}
+                    className={`w-full px-3 py-2.5 rounded-2xl text-xs outline-none ${ui.input}`}
+                  >
+                    <option value="Pending">Pendiente</option>
+                    <option value="Confirmed">Confirmado</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="pt-2 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsCreateOpen(false)}
+                  className={`px-4 py-2.5 rounded-full text-xs font-semibold ${ui.inner} ${ui.heading}`}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-full bg-[#111827] text-white text-xs font-bold"
+                >
+                  Guardar Evento
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
