@@ -132,8 +132,7 @@ export const ClientModal: React.FC<ClientModalProps> = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[130] flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm"
-      onClick={onClose}
+      className="fixed inset-0 z-[130] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
     >
       <div
         onClick={(e) => e.stopPropagation()}

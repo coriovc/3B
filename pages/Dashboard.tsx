@@ -765,10 +765,11 @@ const MasterCalendar: React.FC = () => {
         onUpdateStatus={handleUpdateCalendarEventStatus}
       />
 
-      {/* Modal Rápido para Guardar Nuevo Evento desde el Calendario */}
-      {isCreateOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className={`w-full max-w-lg rounded-[28px] p-6 ${ui.card} staff-pop-in space-y-4 max-h-[90vh] overflow-y-auto no-scrollbar`}>
+      {/* Modal Rápido para Guardar Nuevo Evento desde el Calendario (bloquea toques fuera) */}
+      {isCreateOpen &&
+        createPortal(
+          <div className="fixed inset-0 z-[130] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+            <div className={`w-full max-w-lg rounded-[28px] p-6 ${ui.card} staff-pop-in space-y-4 max-h-[90vh] overflow-y-auto no-scrollbar`}>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-2xl bg-[#6D28D9] text-white flex items-center justify-center">
@@ -923,8 +924,9 @@ const MasterCalendar: React.FC = () => {
               </div>
             </form>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </div>
   );
 };
