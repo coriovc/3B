@@ -2462,244 +2462,258 @@ const InvoicesView: React.FC = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <div className="xl:col-span-2">
-          <GlassCard className="overflow-x-auto no-scrollbar">
-            <table className="w-full text-left">
-              <thead>
-                <tr className="border-b border-gold/10 text-slate-500 text-xs uppercase tracking-widest">
-                  <th className="pb-4 font-medium">No. Recibo</th>
-                  <th className="pb-4 font-medium">Cliente</th>
-                  <th className="pb-4 font-medium">Vencimiento</th>
-                  <th className="pb-4 font-medium">Estado</th>
-                  <th className="pb-4 font-medium text-right">Monto</th>
-                  <th className="pb-4 font-medium text-right">Ver</th>
+      {/* Tabla compacta a ancho completo */}
+      <div className="bg-white rounded-[26px] p-4 sm:p-5 ring-1 ring-black/[0.05] shadow-[0_8px_28px_-10px_rgba(31,31,35,0.07)] staff-fade-up">
+        <div className="overflow-x-auto no-scrollbar">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-black/[0.06] text-[#7A766E] text-[10px] uppercase tracking-wider">
+                <th className="py-2.5 px-2 font-bold">No. Recibo</th>
+                <th className="py-2.5 px-2 font-bold">Cliente</th>
+                <th className="py-2.5 px-2 font-bold">Vencimiento</th>
+                <th className="py-2.5 px-2 font-bold text-center">Estado</th>
+                <th className="py-2.5 px-2 font-bold text-right">Monto</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-black/[0.04]">
+              {invoices.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-10 text-center text-xs text-[#7A766E]">
+                    No hay recibos registrados aún.
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5">
-                {invoices.map((inv) => (
-                  <tr key={inv.id} onClick={() => setSelectedInvoice(inv)} className={`group cursor-pointer hover:bg-white/5 transition-soft ${selectedInvoice?.id === inv.id ? 'bg-white/5' : ''}`}>
-                    <td className="py-4 font-medium text-gold">{inv.invoiceNumber}</td>
-                    <td className="py-4">
-                      <div className="text-sm font-semibold text-white">{inv.clientName}</div>
-                      <div className="text-[10px] text-slate-500">{inv.eventType}</div>
-                    </td>
-                    <td className="py-4 text-slate-400 text-sm">{inv.dueDate}</td>
-                    <td className="py-4">
-                      <span className={`px-2 py-1 rounded text-[10px] font-bold uppercase ${inv.paymentStatus === 'Paid' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-400'}`}>
-                        {inv.paymentStatus === 'Paid' ? 'Pagada' : 'Pendiente'}
-                      </span>
-                    </td>
-                    <td className="py-4 font-bold text-white text-right">{formatCurrency(inv.total)}</td>
-                    <td className="py-4 text-right">
-                      <div className="inline-flex items-center gap-1">
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedInvoice(inv);
-                          }}
-                          title="Registrar pago y ver detalles"
-                          className="p-2 text-slate-300 hover:text-gold hover:bg-gold/10 rounded-lg transition-colors"
+              ) : (
+                invoices.map((inv) => {
+                  const isSel = selectedInvoice?.id === inv.id;
+                  const isPaid = inv.paymentStatus === 'Paid';
+                  return (
+                    <tr
+                      key={inv.id}
+                      onClick={() => setSelectedInvoice(inv)}
+                      className={`cursor-pointer transition-colors ${
+                        isSel ? 'bg-[#F7F4ED]' : 'hover:bg-[#FAFAFA]'
+                      }`}
+                    >
+                      <td className="py-3 px-2 font-extrabold text-xs text-[#1F1F23]">
+                        #{inv.invoiceNumber}
+                      </td>
+                      <td className="py-3 px-2">
+                        <div className="text-xs font-bold text-[#1F1F23]">{inv.clientName}</div>
+                        <div className="text-[10px] text-[#7A766E]">{inv.eventType}</div>
+                      </td>
+                      <td className="py-3 px-2 text-xs text-[#7A766E]">{inv.dueDate}</td>
+                      <td className="py-3 px-2 text-center">
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                            isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                          }`}
                         >
-                          <MaterialIcon name="payments" size={18} />
-                        </button>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setPreviewPdfInvoice(inv);
-                          }}
-                          title="Ver PDF"
-                          className="p-2 text-gold hover:bg-gold/10 rounded-lg transition-colors"
-                        >
-                          <MaterialIcon name="visibility" size={18} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </GlassCard>
-        </div>
-
-        <div className="xl:col-span-1">
-          {selectedInvoice ? (
-            <div className="animate-fade-in-up space-y-4">
-              <GlassCard className="sticky top-4 border-gold/25 shadow-xl !p-0 overflow-hidden">
-                <div className="bg-gold p-5 text-black flex justify-between items-start">
-                  <div>
-                    <div className="flex items-center gap-2 mb-1">
-                      <MaterialIcon name="workspace_premium" size={20} />
-                      <span className="luxury-font font-bold text-lg">3B Decoraciones</span>
-                    </div>
-                    <p className="text-[10px] opacity-80 uppercase font-bold tracking-widest">Recibo de Pago</p>
-                  </div>
-                  <div className="text-right">
-                    <h3 className="text-xl font-bold">{selectedInvoice.invoiceNumber}</h3>
-                    <p className="text-xs opacity-80">{selectedInvoice.createdAt}</p>
-                  </div>
-                </div>
-
-                <div className="p-5 space-y-5 text-slate-200">
-                  <div className="flex justify-between items-center border-b border-gold/15 pb-3">
-                    <div>
-                      <p className="text-[10px] uppercase text-slate-400 font-bold">Total Recibo</p>
-                      <p className="text-xl font-bold text-gold">{formatCurrency(selectedInvoice.total)}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-[10px] uppercase text-slate-400 font-bold">Equivalente Bs.</p>
-                      <p className="text-sm font-bold text-white font-mono">
-                        Bs. {(selectedInvoice.total * exchangeRate).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Formulario Registrar Pago */}
-                  <form onSubmit={handleRegisterPayment} className="space-y-3">
-                    <h4 className="text-xs font-bold uppercase tracking-widest text-gold flex items-center gap-1.5">
-                      <MaterialIcon name="payments" size={16} />
-                      <span>Registrar Pago</span>
-                    </h4>
-
-                    {paymentSavedMsg && (
-                      <div className="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[11px]">
-                        {paymentSavedMsg}
-                      </div>
-                    )}
-
-                    {/* Moneda + Tasa en tiempo real */}
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">Moneda</label>
-                        <LuxurySelect
-                          value={paymentCurrency}
-                          onChange={(val) => setPaymentCurrency(val as 'USD' | 'VES')}
-                          className="!py-2 text-xs"
-                          options={[
-                            { value: 'USD', label: 'Dólares ($)' },
-                            { value: 'VES', label: 'Bolívares (Bs)' }
-                          ]}
-                        />
-                      </div>
-                      <div>
-                        <label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">Tasa Bs/$</label>
-                        <input
-                          type="number"
-                          step="0.01"
-                          min="0.01"
-                          value={exchangeRate}
-                          onChange={(e) => setExchangeRate(Number(e.target.value) || 1)}
-                          className="w-full px-3 py-2 rounded-xl glass-input text-xs font-mono outline-none"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">
-                        Monto ({paymentCurrency === 'USD' ? 'USD' : 'Bs.'}) *
-                      </label>
-                      <input
-                        required
-                        type="number"
-                        step="0.01"
-                        min="0.01"
-                        value={paymentAmount}
-                        onChange={(e) => setPaymentAmount(e.target.value)}
-                        className="w-full px-3 py-2.5 rounded-xl glass-input text-sm font-mono outline-none"
-                      />
-                      <p className="text-[10px] text-gold/90 mt-1 font-mono">
-                        Cambio: ${convertedUsd.toFixed(2)} USD ⇄ Bs. {convertedVes.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </p>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">Medio de Pago</label>
-                        <LuxurySelect
-                          value={paymentMethod}
-                          onChange={setPaymentMethod}
-                          className="!py-2 text-xs"
-                          options={[
-                            'Pago Móvil',
-                            'Transferencia Bancaria',
-                            'Zelle',
-                            'Binance / USDT',
-                            'Efectivo USD',
-                            'Efectivo Bs',
-                            'Tarjeta / Punto'
-                          ]}
-                        />
-                      </div>
-                      <div>
-                        <label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">Plataforma / Banco</label>
-                        <LuxurySelect
-                          value={paymentPlatform}
-                          onChange={setPaymentPlatform}
-                          className="!py-2 text-xs"
-                          options={[
-                            'Banesco',
-                            'Mercantil',
-                            'Banco de Venezuela',
-                            'Provincial',
-                            'BNC',
-                            'Zelle',
-                            'Binance Pay',
-                            'PayPal',
-                            'Efectivo'
-                          ]}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">Referencia *</label>
-                        <input
-                          required
-                          type="text"
-                          value={paymentRef}
-                          onChange={(e) => setPaymentRef(e.target.value)}
-                          placeholder="Ej. 00482910"
-                          className="w-full px-3 py-2 rounded-xl glass-input text-xs font-mono outline-none"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">Fecha *</label>
-                        <input
-                          required
-                          type="date"
-                          value={paymentDate}
-                          onChange={(e) => setPaymentDate(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl glass-input text-xs outline-none"
-                        />
-                      </div>
-                    </div>
-
-                    <GoldButton type="submit" className="w-full !py-2.5 text-xs flex items-center justify-center gap-1.5">
-                      <MaterialIcon name="check_circle" size={15} />
-                      <span>Registrar Pago</span>
-                    </GoldButton>
-                  </form>
-
-                  <div className="pt-2 border-t border-gold/15 flex gap-2">
-                    <GoldButton variant="outline" onClick={() => setPreviewPdfInvoice(selectedInvoice)} className="flex-1 flex items-center justify-center gap-1.5 !py-2 text-xs">
-                      <MaterialIcon name="visibility" size={14} /> Ver PDF
-                    </GoldButton>
-                    <GoldButton variant="outline" onClick={() => setPreviewPdfInvoice(selectedInvoice)} className="flex-1 flex items-center justify-center gap-1.5 !py-2 text-xs">
-                      <MaterialIcon name="cloud_download" size={14} /> Descargar
-                    </GoldButton>
-                  </div>
-                </div>
-              </GlassCard>
-            </div>
-          ) : (
-            <div className="h-64 flex flex-col items-center justify-center text-center opacity-20 border-2 border-dashed border-gold/[0.08] rounded-2xl animate-smooth-scale">
-              <MaterialIcon name="receipt_long" size={48} className="mb-4" />
-              <p className="text-xs uppercase tracking-widest font-bold">Selecciona una RECIBO</p>
-            </div>
-          )}
+                          {isPaid ? 'Pagado' : 'Pendiente'}
+                        </span>
+                      </td>
+                      <td className="py-3 px-2 text-right font-extrabold text-xs text-[#1F1F23]">
+                        {formatCurrency(inv.total)}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
+
+      {/* PANEL FLOTANTE SOBREPUESTO AL LADO DERECHO CON TODAS LAS ACCIONES */}
+      {selectedInvoice && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end p-3 sm:p-5 bg-black/30 backdrop-blur-[2px]"
+          onClick={() => setSelectedInvoice(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bg-white text-[#1F1F23] rounded-[28px] p-6 shadow-2xl ring-1 ring-black/[0.06] flex flex-col justify-between gap-4 overflow-y-auto no-scrollbar staff-pop-in"
+          >
+            <div className="space-y-4">
+              {/* Cabecera */}
+              <div className="flex items-center justify-between pb-3 border-b border-black/[0.06]">
+                <div>
+                  <span className="text-[11px] font-bold text-[#7A766E] uppercase">Recibo de Pago</span>
+                  <h3 className="text-lg font-extrabold text-[#1F1F23]">#{selectedInvoice.invoiceNumber}</h3>
+                  <p className="text-xs text-[#7A766E]">{selectedInvoice.clientName} • {selectedInvoice.createdAt}</p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span
+                    className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
+                      selectedInvoice.paymentStatus === 'Paid'
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : 'bg-amber-100 text-amber-800'
+                    }`}
+                  >
+                    {selectedInvoice.paymentStatus === 'Paid' ? 'Pagado' : 'Pendiente'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedInvoice(null)}
+                    className="w-8 h-8 rounded-full bg-[#F7F4ED] hover:bg-gray-200 flex items-center justify-center text-[#1F1F23]"
+                  >
+                    <Icons.X size={15} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Resumen Totales USD / Bs */}
+              <div className="rounded-2xl bg-[#F7F4ED] p-4 flex items-center justify-between">
+                <div>
+                  <div className="text-[10px] font-bold uppercase text-[#7A766E]">Total Recibo</div>
+                  <div className="text-xl font-extrabold text-[#1F1F23]">{formatCurrency(selectedInvoice.total)}</div>
+                </div>
+                <div className="text-right">
+                  <div className="text-[10px] font-bold uppercase text-[#7A766E]">Equivalente Bs.</div>
+                  <div className="text-sm font-bold text-[#1F1F23] font-mono">
+                    Bs. {(selectedInvoice.total * exchangeRate).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Formulario Registrar Pago */}
+              <form onSubmit={handleRegisterPayment} className="space-y-3">
+                <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#1F1F23] flex items-center gap-1.5">
+                  <Icons.CreditCard size={15} className="text-[#C5A059]" />
+                  <span>Registrar Pago</span>
+                </h4>
+
+                {paymentSavedMsg && (
+                  <div className="p-2.5 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-semibold">
+                    {paymentSavedMsg}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-[10px] uppercase font-bold text-[#7A766E] block mb-1">Moneda</label>
+                    <select
+                      value={paymentCurrency}
+                      onChange={(e) => setPaymentCurrency(e.target.value as 'USD' | 'VES')}
+                      className="w-full px-3 py-2 rounded-xl bg-[#F7F4ED] text-xs font-semibold text-[#1F1F23] outline-none"
+                    >
+                      <option value="USD">Dólares ($)</option>
+                      <option value="VES">Bolívares (Bs)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[10px] uppercase font-bold text-[#7A766E] block mb-1">Tasa Bs/$</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0.01"
+                      value={exchangeRate}
+                      onChange={(e) => setExchangeRate(Number(e.target.value) || 1)}
+                      className="w-full px-3 py-2 rounded-xl bg-[#F7F4ED] text-xs font-mono font-bold text-[#1F1F23] outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-[10px] uppercase font-bold text-[#7A766E] block mb-1">
+                    Monto ({paymentCurrency === 'USD' ? 'USD' : 'Bs.'}) *
+                  </label>
+                  <input
+                    required
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    value={paymentAmount}
+                    onChange={(e) => setPaymentAmount(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#F7F4ED] text-sm font-mono font-bold text-[#1F1F23] outline-none"
+                  />
+                  <p className="text-[10px] text-[#7A766E] mt-1 font-mono">
+                    Cambio: ${convertedUsd.toFixed(2)} USD ⇄ Bs. {convertedVes.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-[10px] uppercase font-bold text-[#7A766E] block mb-1">Medio de Pago</label>
+                    <select
+                      value={paymentMethod}
+                      onChange={(e) => setPaymentMethod(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-[#F7F4ED] text-xs font-semibold text-[#1F1F23] outline-none"
+                    >
+                      {['Pago Móvil', 'Transferencia Bancaria', 'Zelle', 'Binance / USDT', 'Efectivo USD', 'Efectivo Bs', 'Tarjeta / Punto'].map((m) => (
+                        <option key={m} value={m}>{m}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[10px] uppercase font-bold text-[#7A766E] block mb-1">Plataforma</label>
+                    <select
+                      value={paymentPlatform}
+                      onChange={(e) => setPaymentPlatform(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-[#F7F4ED] text-xs font-semibold text-[#1F1F23] outline-none"
+                    >
+                      {['Banesco', 'Mercantil', 'Banco de Venezuela', 'Provincial', 'BNC', 'Zelle', 'Binance Pay', 'PayPal', 'Efectivo'].map((pl) => (
+                        <option key={pl} value={pl}>{pl}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-[10px] uppercase font-bold text-[#7A766E] block mb-1">Referencia *</label>
+                    <input
+                      required
+                      type="text"
+                      value={paymentRef}
+                      onChange={(e) => setPaymentRef(e.target.value)}
+                      placeholder="Ej. 00482910"
+                      className="w-full px-3 py-2 rounded-xl bg-[#F7F4ED] text-xs font-mono text-[#1F1F23] outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] uppercase font-bold text-[#7A766E] block mb-1">Fecha *</label>
+                    <input
+                      required
+                      type="date"
+                      value={paymentDate}
+                      onChange={(e) => setPaymentDate(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-[#F7F4ED] text-xs text-[#1F1F23] outline-none"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full py-2.5 px-4 rounded-2xl bg-[#FACC15] text-[#1F1F23] text-xs font-extrabold flex items-center justify-center gap-1.5 hover:opacity-90"
+                >
+                  <Icons.CheckCircle2 size={15} />
+                  <span>Registrar Pago</span>
+                </button>
+              </form>
+            </div>
+
+            {/* Botones PDF al pie */}
+            <div className="pt-3 border-t border-black/[0.06] grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setPreviewPdfInvoice(selectedInvoice)}
+                className="py-2.5 px-3 rounded-2xl bg-[#F7F4ED] hover:bg-gray-200 text-xs font-bold text-[#1F1F23] flex items-center justify-center gap-1.5"
+              >
+                <Icons.Eye size={14} />
+                <span>Ver PDF</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreviewPdfInvoice(selectedInvoice)}
+                className="py-2.5 px-3 rounded-2xl bg-[#1F1F23] text-white text-xs font-bold flex items-center justify-center gap-1.5 hover:opacity-90"
+              >
+                <Icons.Download size={14} />
+                <span>Descargar</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <InvoicePDFPreviewModal
         data={previewPdfInvoice}
