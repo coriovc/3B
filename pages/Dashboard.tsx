@@ -443,16 +443,16 @@ const MasterCalendar: React.FC = () => {
       case 'Confirmed':
         return {
           label: 'Confirmado',
-          dot: 'bg-sky-500',
-          pill: 'bg-sky-100 text-sky-800',
-          card: isDark ? 'bg-sky-500/10 ring-1 ring-sky-500/25' : 'bg-sky-50/90 ring-1 ring-sky-200/70',
+          dot: 'bg-emerald-500',
+          pill: 'bg-emerald-100 text-emerald-800',
+          card: isDark ? 'bg-emerald-500/10 ring-1 ring-emerald-500/25' : 'bg-emerald-50/90 ring-1 ring-emerald-200/70',
         };
       case 'Completed':
         return {
           label: 'Completado',
-          dot: 'bg-emerald-500',
-          pill: 'bg-emerald-100 text-emerald-800',
-          card: isDark ? 'bg-emerald-500/10 ring-1 ring-emerald-500/25' : 'bg-emerald-50/90 ring-1 ring-emerald-200/70',
+          dot: 'bg-sky-500',
+          pill: 'bg-sky-100 text-sky-800',
+          card: isDark ? 'bg-sky-500/10 ring-1 ring-sky-500/25' : 'bg-sky-50/90 ring-1 ring-sky-200/70',
         };
       case 'Cancelled':
         return {
@@ -463,7 +463,7 @@ const MasterCalendar: React.FC = () => {
         };
       default:
         return {
-          label: 'Pendiente',
+          label: 'Sin confirmar',
           dot: 'bg-amber-400',
           pill: 'bg-amber-100 text-amber-800',
           card: isDark ? 'bg-amber-500/10 ring-1 ring-amber-500/25' : 'bg-amber-50/90 ring-1 ring-amber-200/70',

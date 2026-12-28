@@ -707,7 +707,9 @@ export const saveQuotation = (quotation: Quotation): Quotation => {
 
   saveStorageItem(STORAGE_KEYS.QUOTATIONS, JSON.stringify(updated));
 
-  // Si se aprueba la cotización, crear automáticamente factura y evento si no existen
+  // Al cotizar un evento, guardarlo automáticamente en el calendario como "Pending" (Sin confirmar)
+  // y si se aprueba la cotización, actualizarlo a "Confirmed" y generar el recibo.
+  syncQuotationEvent(quotation);
   if (quotation.status === 'Approved') {
     syncApprovedQuotationToInvoiceAndEvent(quotation);
   }
@@ -720,6 +722,44 @@ export const deleteQuotation = (id: string) => {
   const quotes = getQuotations().filter(q => q.id !== id);
   saveStorageItem(STORAGE_KEYS.QUOTATIONS, JSON.stringify(quotes));
   notifyChange();
+};
+
+const syncQuotationEvent = (quote: Quotation) => {
+  const events = getEvents();
+  const linkedId = `EV-${quote.id}`;
+  const existing = events.find(e => e.id === linkedId);
+  const nextStatus: EventItem['status'] =
+    quote.status === 'Approved'
+      ? 'Confirmed'
+      : quote.status === 'Cancelled'
+        ? 'Cancelled'
+        : existing?.status === 'Confirmed' || existing?.status === 'Completed'
+          ? existing.status
+          : 'Pending';
+
+  const eventObj: EventItem = {
+    id: linkedId,
+    title: `${quote.eventType} - ${quote.clientName}`,
+    clientId: quote.clientId,
+    clientName: quote.clientName,
+    clientEmail: quote.clientEmail,
+    clientPhone: quote.clientPhone,
+    date: quote.eventDate || existing?.date || new Date().toISOString().split('T')[0],
+    location: existing?.location || 'Por definir con el cliente',
+    theme: quote.eventType,
+    guestCount: existing?.guestCount || 150,
+    budget: quote.total,
+    status: nextStatus,
+    notes: quote.notes || existing?.notes || 'Generado automáticamente desde cotización.',
+    assignedTeam: existing?.assignedTeam || ['Elena Rostova', 'Marcos Silva'],
+    cardColor: existing?.cardColor || 'amber',
+  };
+
+  const updatedEvents = existing
+    ? events.map(e => (e.id === linkedId ? eventObj : e))
+    : [eventObj, ...events];
+
+  saveStorageItem(STORAGE_KEYS.EVENTS, JSON.stringify(updatedEvents));
 };
 
 // Sincronización automática de cotización aprobada
