@@ -59,6 +59,7 @@ export interface EventItem {
   status: 'Pending' | 'Confirmed' | 'Completed' | 'Cancelled';
   notes: string;
   assignedTeam: string[];
+  cardColor?: 'sky' | 'peach' | 'lavender' | 'mint' | 'amber';
 }
 
 export interface PaymentItem {

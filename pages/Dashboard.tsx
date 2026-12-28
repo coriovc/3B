@@ -302,6 +302,7 @@ const MasterCalendar: React.FC = () => {
     budget: 150000,
     status: 'Pending' as EventItem['status'],
     notes: '',
+    cardColor: 'sky' as NonNullable<EventItem['cardColor']>,
   });
 
   const loadData = () => {
@@ -342,6 +343,7 @@ const MasterCalendar: React.FC = () => {
       budget: 150000,
       status: 'Pending',
       notes: '',
+      cardColor: 'sky',
     });
     setIsCreateOpen(true);
   };
@@ -366,6 +368,7 @@ const MasterCalendar: React.FC = () => {
       status: newEvt.status,
       assignedTeam: [],
       notes: newEvt.notes.trim() || undefined,
+      cardColor: newEvt.cardColor,
     };
     saveEvent(created);
     setIsCreateOpen(false);
@@ -869,6 +872,30 @@ const MasterCalendar: React.FC = () => {
                 </div>
               </div>
 
+              <div>
+                <label className={`block text-xs font-semibold mb-1.5 ${ui.heading}`}>Color de Énfasis</label>
+                <div className="flex flex-wrap gap-2">
+                  {EVENT_COLOR_KEYS.map((ck) => {
+                    const p = EVENT_CARD_COLORS[ck];
+                    const active = newEvt.cardColor === ck;
+                    return (
+                      <button
+                        key={ck}
+                        type="button"
+                        onClick={() => setNewEvt({ ...newEvt, cardColor: ck })}
+                        className={`px-3 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1.5 transition-all ${
+                          active ? 'ring-2 ring-[#111827] scale-105' : 'opacity-80 hover:opacity-100'
+                        }`}
+                        style={{ backgroundColor: p.bg, color: '#111827' }}
+                      >
+                        <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: p.swatch }} />
+                        <span>{p.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <div className="pt-2 flex justify-end gap-2">
                 <button
                   type="button"
@@ -894,8 +921,22 @@ const MasterCalendar: React.FC = () => {
 
 // --- EVENTS LISTING & MODAL ---
 
+const EVENT_CARD_COLORS: Record<
+  NonNullable<EventItem['cardColor']>,
+  { label: string; bg: string; pill: string; swatch: string }
+> = {
+  sky: { label: 'Azul Cielo', bg: '#DCF2FF', pill: '#BCE3FC', swatch: '#7DD3FC' },
+  peach: { label: 'Durazno', bg: '#FFE4CE', pill: '#FAD0B0', swatch: '#FDBA74' },
+  lavender: { label: 'Lavanda', bg: '#EADFFF', pill: '#D8C3FC', swatch: '#C4B5FD' },
+  mint: { label: 'Menta', bg: '#D7F9EB', pill: '#B0EED5', swatch: '#6EE7B7' },
+  amber: { label: 'Ámbar', bg: '#FEF3C7', pill: '#FDE68A', swatch: '#FCD34D' },
+};
+
+const EVENT_COLOR_KEYS = Object.keys(EVENT_CARD_COLORS) as NonNullable<EventItem['cardColor']>[];
+
 const EventsList: React.FC = () => {
   const navigate = useNavigate();
+  const { isDark } = useTheme();
   const [events, setEvents] = useState<EventItem[]>([]);
   const [filter, setFilter] = useState<'All' | 'Confirmed' | 'Pending'>('All');
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
@@ -926,45 +967,138 @@ const EventsList: React.FC = () => {
   }, [events, filter]);
 
   return (
-    <div className="space-y-6 animate-fade-in-up">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+    <div className="space-y-6 font-sans">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 staff-fade-up">
         <div>
-          <LuxuryHeading className="!text-3xl">Gestión de Eventos</LuxuryHeading>
-          <p className="text-slate-500 text-sm mt-1">Supervisión logística de cada celebración</p>
+          <h1 className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${isDark ? 'text-white' : 'text-[#1F1F23]'}`}>
+            Gestión de Eventos
+          </h1>
+          <p className={`text-xs sm:text-sm mt-1 ${isDark ? 'text-[#A1A1AA]' : 'text-[#7A766E]'}`}>
+            Supervisión logística de cada celebración
+          </p>
         </div>
-        <div className="flex gap-2">
-          <div className="flex bg-white/5 p-1 rounded-xl border border-gold/10">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className={`flex p-1 rounded-full ${isDark ? 'bg-[#1C1C21] ring-1 ring-white/10' : 'bg-white ring-1 ring-black/5 shadow-sm'}`}>
             {['All', 'Confirmed', 'Pending'].map(f => (
-              <button key={f} onClick={() => setFilter(f as any)} className={`px-4 py-1.5 rounded-lg text-xs font-medium transition-soft ${filter === f ? 'bg-gold text-black shadow-lg shadow-gold/20' : 'text-slate-400 hover:text-white'}`}>{f === 'All' ? 'Todos' : (f === 'Confirmed' ? 'Confirmados' : 'Pendientes')}</button>
+              <button
+                key={f}
+                onClick={() => setFilter(f as any)}
+                className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
+                  filter === f
+                    ? isDark ? 'bg-[#FACC15] text-[#1F1F23]' : 'bg-[#1F1F23] text-white'
+                    : isDark ? 'text-[#A1A1AA] hover:text-white' : 'text-[#7A766E] hover:text-[#1F1F23]'
+                }`}
+              >
+                {f === 'All' ? 'Todos' : f === 'Confirmed' ? 'Confirmados' : 'Pendientes'}
+              </button>
             ))}
           </div>
-          <GoldButton onClick={() => navigate('/dashboard/events/new')} className="flex items-center gap-2"><Icons.Plus size={18} /> Planificar</GoldButton>
+          <button
+            onClick={() => navigate('/dashboard/events/new')}
+            className={`px-5 py-2.5 rounded-full text-xs font-bold flex items-center gap-2 transition-all hover:scale-[1.03] ${
+              isDark ? 'bg-[#FACC15] text-[#1F1F23]' : 'bg-[#1F1F23] text-white shadow-md'
+            }`}
+          >
+            <Icons.Plus size={16} />
+            <span>Planificar</span>
+          </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-        {filtered.map((event) => (
-          <div key={event.id} className="animate-smooth-scale">
-            <GlassCard className="group flex flex-col h-full border-gold/[0.08] hover:border-gold/20 cursor-pointer" onClick={() => setSelectedEvent(event)}>
-              <div className="flex justify-between items-start mb-4">
-                <div className="w-12 h-12 bg-gold/10 rounded-2xl flex items-center justify-center text-gold group-hover:bg-gold group-hover:text-black transition-soft"><Icons.Sparkles size={24} /></div>
-                <Badge status={event.status} />
-              </div>
-              <div className="flex-1">
-                <h3 className="text-xl font-bold mb-1 truncate">{event.title}</h3>
-                <p className="text-slate-400 text-sm mb-4">{event.clientName}</p>
-                <div className="space-y-2 text-xs text-slate-500 border-t border-gold/[0.08] pt-4">
-                  <div className="flex items-center gap-2"><Icons.Calendar size={14} className="text-gold" /><span>{event.date}</span></div>
-                  <div className="flex items-center gap-2"><Icons.MapPin size={14} className="text-gold" /> <span className="truncate">{event.location}</span></div>
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+        {filtered.map((event, idx) => {
+          const colorKey = event.cardColor || EVENT_COLOR_KEYS[idx % 4];
+          const palette = EVENT_CARD_COLORS[colorKey] || EVENT_CARD_COLORS.sky;
+          const statusLabel =
+            event.status === 'Confirmed'
+              ? 'Confirmado'
+              : event.status === 'Completed'
+                ? 'Completado'
+                : event.status === 'Cancelled'
+                  ? 'Cancelado'
+                  : 'Pendiente';
+
+          return (
+            <div
+              key={event.id}
+              onClick={() => setSelectedEvent(event)}
+              style={{ animationDelay: `${Math.min(idx * 50, 300)}ms` }}
+              className={`staff-fade-up rounded-[28px] p-2.5 cursor-pointer transition-all duration-300 hover:-translate-y-1.5 group ${
+                isDark
+                  ? 'bg-[#1C1C21] ring-1 ring-white/[0.08] shadow-xl'
+                  : 'bg-white ring-1 ring-black/[0.05] shadow-[0_10px_30px_-12px_rgba(17,24,39,0.09)]'
+              }`}
+            >
+              {/* Bloque Pastel Superior */}
+              <div
+                className="rounded-[22px] p-5 space-y-3 min-h-[195px] flex flex-col justify-between"
+                style={{ backgroundColor: palette.bg }}
+              >
+                <div>
+                  <h3 className="text-xl font-extrabold text-[#111827] leading-snug line-clamp-2">
+                    {event.title}
+                  </h3>
+                  <p className="text-xs text-[#374151] mt-1.5 line-clamp-2">
+                    {event.clientName} — {event.notes || event.location}
+                  </p>
+                </div>
+
+                {/* Píldoras de detalle en tono pastel */}
+                <div className="flex flex-wrap gap-1.5 pt-2">
+                  <span
+                    className="px-3 py-1 rounded-full text-[11px] font-semibold text-[#111827]"
+                    style={{ backgroundColor: palette.pill }}
+                  >
+                    {event.theme}
+                  </span>
+                  <span
+                    className="px-3 py-1 rounded-full text-[11px] font-semibold text-[#111827]"
+                    style={{ backgroundColor: palette.pill }}
+                  >
+                    {event.date}
+                  </span>
+                  <span
+                    className="px-3 py-1 rounded-full text-[11px] font-semibold text-[#111827] truncate max-w-[160px]"
+                    style={{ backgroundColor: palette.pill }}
+                  >
+                    {event.location}
+                  </span>
+                  <span
+                    className="px-3 py-1 rounded-full text-[11px] font-semibold text-[#111827]"
+                    style={{ backgroundColor: palette.pill }}
+                  >
+                    {event.guestCount} inv.
+                  </span>
+                  <span
+                    className="px-3 py-1 rounded-full text-[11px] font-bold text-[#111827]"
+                    style={{ backgroundColor: palette.pill }}
+                  >
+                    {statusLabel}
+                  </span>
                 </div>
               </div>
-              <div className="mt-6 pt-4 border-t border-gold/[0.08] flex justify-between items-center">
-                <div className="text-sm font-bold text-gold">{formatCurrency(event.budget)}</div>
-                <span className="text-xs text-slate-400">{event.guestCount} invitados</span>
+
+              {/* Pie blanco estilo "Explore ->" */}
+              <div className="px-3.5 py-3 flex items-center justify-between">
+                <div>
+                  <span className={`text-sm font-bold ${isDark ? 'text-white' : 'text-[#111827]'}`}>
+                    Explorar
+                  </span>
+                  <span className={`text-xs font-semibold ml-2 ${isDark ? 'text-[#FACC15]' : 'text-[#7A766E]'}`}>
+                    {formatCurrency(event.budget)}
+                  </span>
+                </div>
+                <span
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center transition-transform duration-300 group-hover:translate-x-1 ${
+                    isDark ? 'bg-[#25252B] text-white' : 'bg-[#F3F4F6] text-[#111827]'
+                  }`}
+                >
+                  <Icons.ArrowRight size={16} />
+                </span>
               </div>
-            </GlassCard>
-          </div>
-        ))}
+            </div>
+          );
+        })}
       </div>
 
       <EventDetailModal
@@ -986,7 +1120,7 @@ const CreateEvent: React.FC = () => {
   const [loadingAI, setLoadingAI] = useState(false);
   const [aiSuggestions, setAiSuggestions] = useState<any[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
-  const [form, setForm] = useState<Partial<EventItem>>({ status: 'Pending', assignedTeam: ['Elena Rostova'], guestCount: 100, budget: 150000, theme: 'Boda', title: '', clientName: '', clientEmail: '', location: '', date: '', notes: '' });
+  const [form, setForm] = useState<Partial<EventItem>>({ status: 'Pending', assignedTeam: ['Elena Rostova'], guestCount: 100, budget: 150000, theme: 'Boda', title: '', clientName: '', clientEmail: '', location: '', date: '', notes: '', cardColor: 'sky' });
 
   useEffect(() => {
     setClients(getClients());
@@ -1049,7 +1183,8 @@ const CreateEvent: React.FC = () => {
       budget: form.budget || 0,
       status: form.status || 'Pending',
       notes: form.notes || '',
-      assignedTeam: form.assignedTeam || ['Elena Rostova', 'Marcos Silva']
+      assignedTeam: form.assignedTeam || ['Elena Rostova', 'Marcos Silva'],
+      cardColor: form.cardColor || 'sky'
     };
     saveEvent(eventData);
     alert(isEditing ? "Evento actualizado exitosamente." : "Evento planificado y guardado en la base de datos.");
@@ -1126,6 +1261,30 @@ const CreateEvent: React.FC = () => {
               <div className="space-y-1">
                 <label className="text-[10px] text-slate-500 uppercase font-bold">Temática</label>
                 <input type="text" value={form.theme || ''} onChange={e => setForm({...form, theme: e.target.value})} className="w-full bg-white/5 border border-gold/10 rounded-xl px-4 py-2.5 text-sm focus:border-gold outline-none transition-soft" placeholder="Ej. Imperial Blanco & Oro" />
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-[10px] text-slate-500 uppercase font-bold">Color de Énfasis de la Tarjeta</label>
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                {EVENT_COLOR_KEYS.map((ck) => {
+                  const p = EVENT_CARD_COLORS[ck];
+                  const selected = (form.cardColor || 'sky') === ck;
+                  return (
+                    <button
+                      key={ck}
+                      type="button"
+                      onClick={() => setForm({ ...form, cardColor: ck })}
+                      className={`px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-2 transition-all ${
+                        selected ? 'ring-2 ring-[#1F1F23] scale-105' : 'opacity-80 hover:opacity-100'
+                      }`}
+                      style={{ backgroundColor: p.bg, color: '#111827' }}
+                    >
+                      <span className="w-3 h-3 rounded-full" style={{ backgroundColor: p.swatch }} />
+                      <span>{p.label}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
