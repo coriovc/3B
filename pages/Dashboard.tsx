@@ -1756,6 +1756,7 @@ const CreateQuotation: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { id } = useParams();
+  const { isDark } = useTheme();
   const isEditing = !!id;
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
@@ -1945,7 +1946,13 @@ const CreateQuotation: React.FC = () => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm">
-      <div className="w-full max-w-2xl bg-white text-[#111827] rounded-[32px] p-6 sm:p-8 shadow-2xl staff-pop-in space-y-6 max-h-[92vh] overflow-y-auto no-scrollbar">
+      <div
+        className={`w-full max-w-2xl rounded-[32px] p-6 sm:p-8 shadow-2xl staff-pop-in space-y-6 max-h-[92vh] overflow-y-auto no-scrollbar ${
+          isDark
+            ? 'bg-[#1C1C21] text-white ring-1 ring-white/10'
+            : 'bg-white text-[#111827]'
+        }`}
+      >
         {/* Progreso superior estilo Step X/4 */}
         <div className="space-y-2.5">
           <div className="flex items-center justify-between">
@@ -1961,7 +1968,7 @@ const CreateQuotation: React.FC = () => {
           </div>
           <div className="w-full h-1.5 rounded-full bg-[#F3F4F6] overflow-hidden">
             <div
-              className="h-full rounded-full bg-[#B4F461] transition-all duration-300"
+              className="h-full rounded-full bg-[#FACC15] transition-all duration-300"
               style={{ width: `${(step / 4) * 100}%` }}
             />
           </div>
@@ -2011,14 +2018,14 @@ const CreateQuotation: React.FC = () => {
                     onClick={() => pickClient(c)}
                     className={`w-full text-left p-3.5 rounded-2xl border transition-all flex items-center justify-between gap-3 ${
                       isSelected
-                        ? 'border-[#111827] bg-[#F7FEE7]'
+                        ? 'border-[#111827] bg-[#FEF9C3]'
                         : 'border-gray-200 hover:border-gray-300 bg-white'
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div
                         className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 text-xs font-bold ${
-                          isSelected ? 'bg-[#B4F461] text-[#111827]' : 'bg-[#F3F4F6] text-[#4B5563]'
+                          isSelected ? 'bg-[#FACC15] text-[#111827]' : 'bg-[#F3F4F6] text-[#4B5563]'
                         }`}
                       >
                         {isSelected ? <Icons.Check size={16} /> : <Icons.User size={15} />}
@@ -2062,12 +2069,12 @@ const CreateQuotation: React.FC = () => {
                       onClick={() => setEventType(type)}
                       className={`px-4 py-2 rounded-full text-xs font-semibold border flex items-center gap-1.5 transition-all ${
                         active
-                          ? 'border-[#111827] bg-[#F7FEE7] text-[#111827]'
+                          ? 'border-[#111827] bg-[#FEF9C3] text-[#111827]'
                           : 'border-gray-200 bg-white text-[#4B5563] hover:border-gray-300'
                       }`}
                     >
                       {active && (
-                        <span className="w-4 h-4 rounded-full bg-[#B4F461] text-[#111827] flex items-center justify-center">
+                        <span className="w-4 h-4 rounded-full bg-[#FACC15] text-[#111827] flex items-center justify-center">
                           <Icons.Check size={11} />
                         </span>
                       )}
@@ -2294,7 +2301,7 @@ const CreateQuotation: React.FC = () => {
             <button
               type="button"
               onClick={handleNext}
-              className="px-6 py-2.5 rounded-2xl bg-[#B4F461] hover:bg-[#a3e64d] text-xs font-extrabold text-[#111827] transition-all"
+              className="px-6 py-2.5 rounded-2xl bg-[#FACC15] hover:bg-[#EAB308] text-xs font-extrabold text-[#111827] transition-all"
             >
               Siguiente
             </button>
@@ -2310,7 +2317,7 @@ const CreateQuotation: React.FC = () => {
               <button
                 type="button"
                 onClick={handleSave}
-                className="px-6 py-2.5 rounded-2xl bg-[#B4F461] hover:bg-[#a3e64d] text-xs font-extrabold text-[#111827] transition-all shadow-sm"
+                className="px-6 py-2.5 rounded-2xl bg-[#FACC15] hover:bg-[#EAB308] text-xs font-extrabold text-[#111827] transition-all shadow-sm"
               >
                 Guardar y Cotizar
               </button>
