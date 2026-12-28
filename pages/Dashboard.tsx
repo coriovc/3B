@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+﻿import React, { useState, useEffect, useMemo } from 'react';
 import { Routes, Route, Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import * as Icons from 'lucide-react';
 import { jsPDF } from 'jspdf';
@@ -108,11 +108,11 @@ const generateQuotationPDF = async (data: Quotation | Invoice) => {
   doc.setTextColor(197, 160, 89);
   doc.text('DISEÑO DE EVENTOS', 36, 25);
 
-  // Título grande FACTURA / COTIZACIÓN
+  // Título grande RECIBO / COTIZACIÓN
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(28);
   doc.setTextColor(255, 255, 255);
-  doc.text(isInvoice ? 'FACTURA' : 'COTIZACIÓN', 18, 50);
+  doc.text(isInvoice ? 'RECIBO' : 'COTIZACIÓN', 18, 50);
 
   doc.setFontSize(10);
   doc.setTextColor(197, 160, 89);
@@ -135,14 +135,14 @@ const generateQuotationPDF = async (data: Quotation | Invoice) => {
 
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(197, 160, 89);
-  doc.text(isInvoice ? 'Número de Factura' : 'Número de Cotización', rx, 30);
+  doc.text(isInvoice ? 'Número de Recibo' : 'Número de Cotización', rx, 30);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(235, 238, 245);
   doc.text(folio, rx, 35);
 
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(197, 160, 89);
-  doc.text(isInvoice ? 'FACTURAR A:' : 'DIRIGIDO A:', rx, 44);
+  doc.text(isInvoice ? 'RECIBO A:' : 'DIRIGIDO A:', rx, 44);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(255, 255, 255);
   doc.text(data.clientName, rx, 49);
@@ -276,7 +276,7 @@ const generateQuotationPDF = async (data: Quotation | Invoice) => {
   doc.setLineWidth(0.5);
   doc.line(134, fy + 50, 170, fy + 50);
 
-  doc.save(`${isInvoice ? 'Factura' : 'Cotizacion'}_${folio}.pdf`);
+  doc.save(`${isInvoice ? 'RECIBO' : 'Cotizacion'}_${folio}.pdf`);
 };
 
 // --- CALENDAR COMPONENT ---
@@ -769,7 +769,7 @@ const QuotationsView: React.FC = () => {
   const handleApprove = (quote: Quotation) => {
     const updated = { ...quote, status: 'Approved' as const };
     saveQuotation(updated);
-    addActivityLog('Cotizaciones', 'Cotización Aprobada', `${quote.id} (${quote.clientName}) fue aprobada y enviada a Facturación.`, 'success');
+    addActivityLog('Cotizaciones', 'Cotización Aprobada', `${quote.id} (${quote.clientName}) fue aprobada y enviada a RECIBOción.`, 'success');
     loadQuotations();
     setSelectedQuote(updated);
   };
@@ -1449,7 +1449,7 @@ const InvoicesView: React.FC = () => {
     saveInvoice(updatedInv);
     setSelectedInvoice(updatedInv);
     addActivityLog(
-      'Facturación',
+      'RECIBOción',
       'Pago Registrado',
       `${selectedInvoice.invoiceNumber} (${selectedInvoice.clientName}) — $${convertedUsd.toFixed(2)} USD / Bs. ${convertedVes.toFixed(2)} vía ${paymentMethod} (${paymentPlatform}) Ref: ${paymentRef || 'N/A'}`,
       'success'
@@ -1463,7 +1463,7 @@ const InvoicesView: React.FC = () => {
     <div className="space-y-6 animate-fade-in-up">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <LuxuryHeading className="!text-2xl">Facturación y Cobranza</LuxuryHeading>
+          <LuxuryHeading className="!text-2xl">RECIBOción y Cobranza</LuxuryHeading>
           <p className="text-xs text-slate-400 mt-1">Cotizaciones aprobadas y registro de pagos en USD / Bolívares</p>
         </div>
         <div className="flex items-center gap-2 px-3.5 py-2 rounded-2xl liquid-glass text-xs">
@@ -1487,7 +1487,7 @@ const InvoicesView: React.FC = () => {
             <table className="w-full text-left">
               <thead>
                 <tr className="border-b border-gold/10 text-slate-500 text-xs uppercase tracking-widest">
-                  <th className="pb-4 font-medium">No. Factura</th>
+                  <th className="pb-4 font-medium">No. Recibo</th>
                   <th className="pb-4 font-medium">Cliente</th>
                   <th className="pb-4 font-medium">Vencimiento</th>
                   <th className="pb-4 font-medium">Estado</th>
@@ -1551,7 +1551,7 @@ const InvoicesView: React.FC = () => {
                       <MaterialIcon name="workspace_premium" size={20} />
                       <span className="luxury-font font-bold text-lg">3B Decoraciones</span>
                     </div>
-                    <p className="text-[10px] opacity-80 uppercase font-bold tracking-widest">Factura Comercial</p>
+                    <p className="text-[10px] opacity-80 uppercase font-bold tracking-widest">Recibo de Pago</p>
                   </div>
                   <div className="text-right">
                     <h3 className="text-xl font-bold">{selectedInvoice.invoiceNumber}</h3>
@@ -1562,7 +1562,7 @@ const InvoicesView: React.FC = () => {
                 <div className="p-5 space-y-5 text-slate-200">
                   <div className="flex justify-between items-center border-b border-gold/15 pb-3">
                     <div>
-                      <p className="text-[10px] uppercase text-slate-400 font-bold">Total Factura</p>
+                      <p className="text-[10px] uppercase text-slate-400 font-bold">Total Recibo</p>
                       <p className="text-xl font-bold text-gold">{formatCurrency(selectedInvoice.total)}</p>
                     </div>
                     <div className="text-right">
@@ -1714,7 +1714,7 @@ const InvoicesView: React.FC = () => {
           ) : (
             <div className="h-64 flex flex-col items-center justify-center text-center opacity-20 border-2 border-dashed border-gold/[0.08] rounded-2xl animate-smooth-scale">
               <MaterialIcon name="receipt_long" size={48} className="mb-4" />
-              <p className="text-xs uppercase tracking-widest font-bold">Selecciona una factura</p>
+              <p className="text-xs uppercase tracking-widest font-bold">Selecciona una RECIBO</p>
             </div>
           )}
         </div>
@@ -2296,7 +2296,7 @@ const Overview: React.FC<{ isDarkBento?: boolean }> = ({ isDarkBento = false }) 
               <div>
                 <h3 className={`text-sm sm:text-base font-bold ${b.heading}`}>Accesos Rápidos</h3>
                 <p className={`text-xs mt-1 ${b.muted}`}>
-                  Facturación, Landing y Restauración
+                  RECIBOción, Landing y Restauración
                 </p>
               </div>
               <div className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${b.inner} ${b.heading}`}>
@@ -2308,7 +2308,7 @@ const Overview: React.FC<{ isDarkBento?: boolean }> = ({ isDarkBento = false }) 
                 onClick={() => navigate('/dashboard/invoices')}
                 className={`px-3.5 py-2 rounded-full text-xs font-bold ${b.darkPill}`}
               >
-                Ver Facturas
+                Ver RECIBOs
               </button>
               <button
                 onClick={() => {

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+﻿import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
@@ -69,7 +69,7 @@ export const InvoicePDFPreviewModal: React.FC<InvoicePDFPreviewModalProps> = ({
     try {
       await exportSheetElementToPDF(
         sheetRef.current,
-        `${isInvoice ? 'Factura' : 'Cotizacion'}_${folio}.pdf`
+        `${isInvoice ? 'RECIBO' : 'Cotizacion'}_${folio}.pdf`
       );
     } finally {
       setDownloading(false);
@@ -91,7 +91,7 @@ export const InvoicePDFPreviewModal: React.FC<InvoicePDFPreviewModalProps> = ({
       <!DOCTYPE html>
       <html>
         <head>
-          <title>${isInvoice ? 'Factura' : 'Cotización'} ${folio}</title>
+          <title>${isInvoice ? 'RECIBO' : 'Cotización'} ${folio}</title>
           <style>
             @page { size: A4 portrait; margin: 0; }
             html, body { margin: 0; padding: 0; background: #F4F5F7; }
@@ -190,7 +190,7 @@ export const InvoicePDFPreviewModal: React.FC<InvoicePDFPreviewModalProps> = ({
 
                 <div>
                   <h2 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-white uppercase">
-                    {isInvoice ? 'FACTURA' : 'COTIZACIÓN'}
+                    {isInvoice ? 'RECIBO' : 'COTIZACIÓN'}
                   </h2>
                   <p className="text-sm font-semibold text-[#C5A059] mt-1">#{folio}</p>
                 </div>
@@ -208,13 +208,13 @@ export const InvoicePDFPreviewModal: React.FC<InvoicePDFPreviewModalProps> = ({
                 </div>
                 <div>
                   <div className="font-bold text-[#C5A059]">
-                    {isInvoice ? 'Número de Factura' : 'Número de Cotización'}
+                    {isInvoice ? 'Número de Recibo' : 'Número de Cotización'}
                   </div>
                   <div className="text-slate-200 font-mono">{folio}</div>
                 </div>
                 <div className="pt-1">
                   <div className="font-bold text-[#C5A059] uppercase tracking-wider text-[11px]">
-                    {isInvoice ? 'FACTURAR A:' : 'DIRIGIDO A:'}
+                    {isInvoice ? 'RECIBO A:' : 'DIRIGIDO A:'}
                   </div>
                   <div className="font-semibold text-white">{data.clientName}</div>
                   <div className="text-slate-300">{data.clientEmail}</div>

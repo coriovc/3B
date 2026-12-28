@@ -15,7 +15,7 @@ export const DASHBOARD_NAV: NavItem[] = [
   { id: 'landing-quotes', label: 'Landing Cotizaciones', icon: 'MessageCircle', path: '/dashboard/landing-cotizaciones', category: 'Operations' },
   { id: 'events', label: 'Eventos', icon: 'Sparkles', path: '/dashboard/events', category: 'Operations' },
   { id: 'calendar', label: 'Calendario', icon: 'Calendar', path: '/dashboard/calendar', category: 'Operations' },
-  { id: 'invoices', label: 'Facturas', icon: 'Receipt', path: '/dashboard/invoices', category: 'Admin' },
+  { id: 'invoices', label: 'Recibos', icon: 'Receipt', path: '/dashboard/invoices', category: 'Admin' },
   { id: 'financial', label: 'Finanzas', icon: 'TrendingUp', path: '/dashboard/financial', category: 'Admin' },
   { id: 'inventario', label: 'Inventario', icon: 'inventory', path: '/dashboard/inventario', category: 'Admin' },
   { id: 'suppliers', label: 'Proveedores', icon: 'Truck', path: '/dashboard/suppliers', category: 'Communication' },
