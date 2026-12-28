@@ -3263,15 +3263,6 @@ const Dashboard: React.FC = () => {
               <Icons.Menu size={18} />
             </button>
 
-            {/* Nombre de la sección activa en letra limpia (sin píldora ni icono) */}
-            <h2
-              className={`hidden sm:block text-lg sm:text-xl font-bold tracking-tight whitespace-nowrap shrink-0 pr-2 transition-colors ${
-                isDarkBento ? 'text-white' : 'text-[#0F172A]'
-              }`}
-            >
-              {activeSection.label}
-            </h2>
-
             <form onSubmit={handleQuickSearch} className="relative flex-1 max-w-sm">
               <Icons.Search
                 size={15}
