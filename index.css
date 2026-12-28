@@ -420,3 +420,75 @@ html[data-theme="light"] .luxury-select-option:hover {
   transform-origin: center;
   animation: staffWaveBar 1.6s ease-in-out infinite;
 }
+
+/* ==========================================================================
+   CONTRASTE DE TEXTOS EN MODO CLARO (Subpáginas del Dashboard)
+   ========================================================================== */
+html.light main .liquid-glass .text-white,
+html.light main .liquid-glass .text-slate-200,
+html.light main .liquid-glass .text-slate-300,
+html.light main table .text-white,
+html.light main table .text-slate-200,
+html.light main table .text-slate-300,
+html.light main form label,
+html[data-theme="light"] main .liquid-glass .text-white,
+html[data-theme="light"] main .liquid-glass .text-slate-200,
+html[data-theme="light"] main .liquid-glass .text-slate-300,
+html[data-theme="light"] main table .text-white,
+html[data-theme="light"] main table .text-slate-200,
+html[data-theme="light"] main table .text-slate-300,
+html[data-theme="light"] main form label {
+  color: #1F1F23 !important;
+}
+
+/* Excepción: mantener texto blanco dentro de botones o badges oscuros/coloreados */
+html.light main [class*="bg-[#1F1F23]"],
+html.light main [class*="bg-[#1F1F23]"] .text-white,
+html.light main [class*="bg-[#111827]"],
+html.light main [class*="bg-[#111827]"] .text-white,
+html.light main [class*="bg-[#6D28D9]"],
+html.light main [class*="bg-emerald-500"],
+html.light main [class*="bg-rose-500"],
+html.light main [class*="bg-red-500"],
+html.light main [class*="bg-blue-600"],
+html.light main [class*="bg-[#070"] .text-white,
+html[data-theme="light"] main [class*="bg-[#1F1F23]"],
+html[data-theme="light"] main [class*="bg-[#1F1F23]"] .text-white,
+html[data-theme="light"] main [class*="bg-[#111827]"],
+html[data-theme="light"] main [class*="bg-[#111827]"] .text-white {
+  color: #FFFFFF !important;
+}
+
+html.light main .text-slate-200,
+html.light main .text-slate-300,
+html[data-theme="light"] main .text-slate-200,
+html[data-theme="light"] main .text-slate-300 {
+  color: #334155 !important;
+}
+
+html.light main .text-slate-400,
+html.light main .text-slate-500,
+html[data-theme="light"] main .text-slate-400,
+html[data-theme="light"] main .text-slate-500 {
+  color: #64748B !important;
+}
+
+html.light main .text-white:not(button):not([class*="bg-"]):not([class*="bg-[#1"]):not([class*="bg-black"]),
+html[data-theme="light"] main .text-white:not(button):not([class*="bg-"]):not([class*="bg-[#1"]):not([class*="bg-black"]) {
+  color: #1F1F23 !important;
+}
+
+html.light main .liquid-glass button.text-white:not([class*="bg-[#1"]):not([class*="bg-emerald"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-blue"]):not([class*="bg-[#6D"]),
+html[data-theme="light"] main .liquid-glass button.text-white:not([class*="bg-[#1"]):not([class*="bg-emerald"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-blue"]):not([class*="bg-[#6D"]) {
+  color: #1F1F23 !important;
+}
+
+/* Inputs nativos en modo claro */
+html.light main input:not([type="checkbox"]):not([type="radio"]),
+html.light main select,
+html.light main textarea,
+html[data-theme="light"] main input:not([type="checkbox"]):not([type="radio"]),
+html[data-theme="light"] main select,
+html[data-theme="light"] main textarea {
+  color: #1F1F23 !important;
+}
