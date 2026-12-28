@@ -12,6 +12,7 @@
     RewriteRule ^$ dist/index.html [L]
     RewriteRule ^index\.html$ dist/index.html [L]
     RewriteRule ^despacho\.html$ dist/despacho.html [L]
+    RewriteRule ^calendario\.html$ dist/calendario.html [L]
 
     # If requested file does not exist, send to dist/index.html (SPA routing support)
     RewriteCond %{REQUEST_FILENAME} !-f

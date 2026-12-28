@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3B Decoraciones — Agenda &amp; Timeline de Eventos</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      background-color: #F3F4F6;
+      color: #111827;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .anim-up {
+      animation: fadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen pb-24 md:pb-10 p-3 sm:p-6 lg:p-8">
+  <div class="max-w-6xl mx-auto space-y-5">
+
+    <!-- CABECERA COMPACTA -->
+    <header class="bg-white rounded-[28px] p-4 sm:p-5 shadow-[0_10px_30px_-12px_rgba(17,24,39,0.08)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 anim-up">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-[#111827] text-white flex items-center justify-center font-extrabold text-sm shrink-0">
+          3B
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight">Agenda &amp; Disponibilidad</h1>
+            <span id="syncStatus" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">
+              Conectado
+            </span>
+          </div>
+          <p class="text-[11px] text-gray-500">Consulta fechas disponibles y cronograma de próximos eventos</p>
+        </div>
+      </div>
+
+      <!-- Leyenda / Filtros de Píldoras -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button data-filter="All" class="filter-pill px-3 py-1.5 rounded-full text-[11px] font-bold bg-[#111827] text-white transition-all">
+          Todos
+        </button>
+        <button data-filter="Pending" class="filter-pill px-3 py-1.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 hover:bg-amber-200 transition-all flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+          Pendientes
+        </button>
+        <button data-filter="Completed" class="filter-pill px-3 py-1.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition-all flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          Completados
+        </button>
+        <button data-filter="Cancelled" class="filter-pill px-3 py-1.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 hover:bg-rose-200 transition-all flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+          Cancelados
+        </button>
+      </div>
+    </header>
+
+    <!-- CONTENEDOR PRINCIPAL RESPONSIVO (MÓVIL: APILADO / TABLET & DESKTOP: 2 COLUMNAS ESTILO IMAGEN) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- TARJETA IZQUIERDA (5 cols): CALENDARIO MENSUAL + EVENTOS DEL DÍA SELECCIONADO -->
+      <section class="lg:col-span-5 bg-white rounded-[32px] p-5 sm:p-6 shadow-[0_14px_40px_-14px_rgba(17,24,39,0.09)] space-y-5 anim-up" style="animation-delay: 60ms">
+        <!-- Encabezado Mes -->
+        <div class="flex items-center justify-between">
+          <div>
+            <span id="selectedDateHeader" class="text-sm sm:text-base font-extrabold text-gray-900"></span>
+            <span id="selectedWeekdayHeader" class="text-sm text-gray-400 font-medium ml-1.5"></span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="prevMonthBtn" class="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-600 font-bold transition-colors">‹</button>
+            <button id="nextMonthBtn" class="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-600 font-bold transition-colors">›</button>
+          </div>
+        </div>
+
+        <!-- Días de la semana -->
+        <div class="grid grid-cols-7 text-center text-[11px] font-semibold text-gray-400">
+          <div>Dom</div><div>Lun</div><div>Mar</div><div>Mié</div><div>Jue</div><div>Vie</div><div>Sáb</div>
+        </div>
+
+        <!-- Cuadrícula del mes -->
+        <div id="calendarGrid" class="grid grid-cols-7 gap-y-2 text-center"></div>
+
+        <!-- Estado de Disponibilidad del Día Seleccionado -->
+        <div class="pt-4 border-t border-gray-100 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-extrabold text-gray-900">Eventos del Día</h2>
+              <span id="availabilityBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold"></span>
+            </div>
+            <a
+              href="./#/dashboard/events/new"
+              class="w-8 h-8 rounded-full bg-[#6D28D9] text-white flex items-center justify-center text-lg font-bold shadow-md hover:scale-105 transition-transform"
+              title="Crear nuevo evento en la app principal"
+            >+</a>
+          </div>
+
+          <div id="selectedDayEvents" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- TARJETA DERECHA (7 cols): TIRA SEMANAL + TIMELINE DETALLADO DE PRÓXIMOS EVENTOS -->
+      <section class="lg:col-span-7 bg-white rounded-[32px] p-5 sm:p-6 shadow-[0_14px_40px_-14px_rgba(17,24,39,0.09)] space-y-5 anim-up" style="animation-delay: 120ms">
+        <!-- Cabecera Timeline -->
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-semibold text-gray-400 block">Cronograma próximo</span>
+            <h2 class="text-base sm:text-lg font-extrabold text-gray-900">
+              Timeline de Eventos <span id="timelineMonthLabel" class="text-gray-400 font-medium"></span>
+            </h2>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <a
+              href="./despacho.html"
+              class="px-3.5 py-2 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold transition-colors"
+            >
+              Despacho
+            </a>
+            <a
+              href="./#/dashboard/events"
+              class="px-3.5 py-2 rounded-full bg-[#111827] text-white text-xs font-bold hover:opacity-90 transition-opacity"
+            >
+              Ir a App
+            </a>
+          </div>
+        </div>
+
+        <!-- Tira Semanal (estilo imagen de referencia) -->
+        <div id="weekStrip" class="grid grid-cols-7 gap-1 text-center pb-3 border-b border-gray-100"></div>
+
+        <!-- Timeline Detallado de Próximos Eventos -->
+        <div id="timelineList" class="space-y-4 max-h-[620px] overflow-y-auto pr-1 no-scrollbar"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- BARRA INFERIOR FLOTANTE PARA MÓVIL (ESTILO IMAGEN DE REFERENCIA) -->
+  <nav class="md:hidden fixed bottom-3 left-4 right-4 bg-white/95 backdrop-blur-md rounded-[28px] px-4 py-2.5 shadow-[0_12px_35px_-5px_rgba(17,24,39,0.18)] ring-1 ring-black/5 flex items-center justify-around z-40">
+    <a href="./#/dashboard" class="p-2 text-gray-500 hover:text-gray-900" title="Dashboard">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+    </a>
+    <a href="./despacho.html" class="p-2 text-gray-500 hover:text-gray-900" title="Despacho">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
+    </a>
+    <a href="./#/dashboard/events/new" class="w-11 h-11 rounded-full bg-[#111827] text-white flex items-center justify-center shadow-lg text-xl font-bold" title="Nuevo Evento">
+      +
+    </a>
+    <a href="./#/dashboard/inventario" class="p-2 text-gray-500 hover:text-gray-900" title="Inventario">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+    </a>
+    <button onclick="window.scrollTo({top:0,behavior:'smooth'})" class="p-2 text-[#6D28D9]" title="Agenda">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    </button>
+  </nav>
+
+  <script>
+    (function () {
+      const EVENTS_KEY = '3b_events';
+      const API_URL = window.location.pathname.startsWith('/3B')
+        ? '/3B/api/sync.php'
+        : './api/sync.php';
+
+      let events = [];
+      let statusFilter = 'All';
+      let viewMonth = new Date();
+      let selectedDate = new Date().toISOString().slice(0, 10);
+
+      const syncStatus = document.getElementById('syncStatus');
+      const calendarGrid = document.getElementById('calendarGrid');
+      const selectedDateHeader = document.getElementById('selectedDateHeader');
+      const selectedWeekdayHeader = document.getElementById('selectedWeekdayHeader');
+      const availabilityBadge = document.getElementById('availabilityBadge');
+      const selectedDayEvents = document.getElementById('selectedDayEvents');
+      const weekStrip = document.getElementById('weekStrip');
+      const timelineList = document.getElementById('timelineList');
+      const timelineMonthLabel = document.getElementById('timelineMonthLabel');
+
+      const STATUS_META = {
+        Pending: {
+          label: 'Pendiente',
+          pill: 'bg-amber-100 text-amber-800',
+          dot: 'bg-amber-400',
+          card: 'bg-amber-50/80 border-amber-200/70'
+        },
+        Confirmed: {
+          label: 'Confirmado',
+          pill: 'bg-sky-100 text-sky-800',
+          dot: 'bg-sky-500',
+          card: 'bg-sky-50/80 border-sky-200/70'
+        },
+        Completed: {
+          label: 'Completado',
+          pill: 'bg-emerald-100 text-emerald-800',
+          dot: 'bg-emerald-500',
+          card: 'bg-emerald-50/80 border-emerald-200/70'
+        },
+        Cancelled: {
+          label: 'Cancelado',
+          pill: 'bg-rose-100 text-rose-800',
+          dot: 'bg-rose-500',
+          card: 'bg-rose-50/80 border-rose-200/70'
+        }
+      };
+
+      function getStatusMeta(status) {
+        return STATUS_META[status] || STATUS_META.Pending;
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function readLocalEvents() {
+        try {
+          events = JSON.parse(localStorage.getItem(EVENTS_KEY) || '[]');
+        } catch {
+          events = [];
+        }
+      }
+
+      async function syncEvents() {
+        try {
+          const res = await fetch(API_URL);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const json = await res.json();
+          if (json && json.ok && json.data && Array.isArray(json.data[EVENTS_KEY])) {
+            localStorage.setItem(EVENTS_KEY, JSON.stringify(json.data[EVENTS_KEY]));
+            syncStatus.textContent = 'En línea • MySQL';
+            syncStatus.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700';
+          }
+        } catch {
+          syncStatus.textContent = 'Modo Local';
+          syncStatus.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800';
+        }
+        readLocalEvents();
+        renderAll();
+      }
+
+      function getFilteredEvents() {
+        if (statusFilter === 'All') return events;
+        return events.filter(e => e.status === statusFilter);
+      }
+
+      function renderCalendar() {
+        const year = viewMonth.getFullYear();
+        const month = viewMonth.getMonth();
+        const firstDay = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+        const selObj = new Date(selectedDate + 'T12:00:00');
+        const validSel = isNaN(selObj.getTime()) ? new Date() : selObj;
+
+        const monthShort = viewMonth.toLocaleDateString('es-ES', { month: 'short', year: 'numeric' });
+        selectedDateHeader.textContent = `${validSel.getDate()} ${monthShort.charAt(0).toUpperCase() + monthShort.slice(1)}`;
+        const weekday = validSel.toLocaleDateString('es-ES', { weekday: 'long' });
+        selectedWeekdayHeader.textContent = weekday.charAt(0).toUpperCase() + weekday.slice(1);
+        timelineMonthLabel.textContent = `• ${monthShort.charAt(0).toUpperCase() + monthShort.slice(1)}`;
+
+        const filtered = getFilteredEvents();
+        const byDate = {};
+        filtered.forEach(ev => {
+          if (!byDate[ev.date]) byDate[ev.date] = [];
+          byDate[ev.date].push(ev);
+        });
+
+        let html = '';
+        for (let i = 0; i < firstDay; i++) {
+          html += '<div></div>';
+        }
+
+        for (let d = 1; d <= daysInMonth; d++) {
+          const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          const dayEvts = byDate[iso] || [];
+          const isSelected = iso === selectedDate;
+
+          const dotsHtml = dayEvts.slice(0, 3).map(ev => {
+            const m = getStatusMeta(ev.status);
+            return `<span class="w-1.5 h-1.5 rounded-full ${m.dot}"></span>`;
+          }).join('');
+
+          html += `
+            <button
+              onclick="window.__selectDay('${iso}')"
+              class="flex flex-col items-center justify-center py-1 group"
+            >
+              <span class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
+                isSelected
+                  ? 'bg-[#111827] text-white shadow-md scale-105'
+                  : 'text-gray-700 hover:bg-gray-100'
+              }">
+                ${d}
+              </span>
+              <div class="flex items-center justify-center gap-0.5 h-2 mt-0.5">
+                ${dotsHtml}
+              </div>
+            </button>
+          `;
+        }
+
+        calendarGrid.innerHTML = html;
+      }
+
+      function renderSelectedDayPanel() {
+        const dayEvents = getFilteredEvents().filter(e => e.date === selectedDate);
+
+        if (dayEvents.length === 0) {
+          availabilityBadge.textContent = 'Disponible';
+          availabilityBadge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700';
+          selectedDayEvents.innerHTML = `
+            <div class="rounded-2xl p-4 bg-gray-50 text-center space-y-1">
+              <div class="text-xs font-bold text-gray-800">Fecha libre para agendar</div>
+              <div class="text-[11px] text-gray-500">No hay eventos registrados el ${escapeHtml(selectedDate)}.</div>
+            </div>
+          `;
+          return;
+        }
+
+        availabilityBadge.textContent = `${dayEvents.length} Ocupado${dayEvents.length > 1 ? 's' : ''}`;
+        availabilityBadge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800';
+
+        selectedDayEvents.innerHTML = dayEvents.map(ev => {
+          const meta = getStatusMeta(ev.status);
+          return `
+            <div class="p-3.5 rounded-2xl bg-gray-50/90 hover:bg-gray-100/80 transition-all flex items-start justify-between gap-3">
+              <div class="flex items-start gap-3 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full mt-1.5 shrink-0 ${meta.dot}"></span>
+                <div class="min-w-0">
+                  <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${meta.pill} mb-1">
+                    ${meta.label}
+                  </span>
+                  <h3 class="text-xs sm:text-sm font-bold text-gray-900 truncate">${escapeHtml(ev.title)}</h3>
+                  <p class="text-[11px] text-gray-500 truncate">${escapeHtml(ev.location)} • ${escapeHtml(ev.clientName || '')}</p>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderWeekStrip() {
+        const base = new Date(selectedDate + 'T12:00:00');
+        const valid = isNaN(base.getTime()) ? new Date() : base;
+        const start = new Date(valid);
+        start.setDate(valid.getDate() - valid.getDay());
+        const labels = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+
+        let html = '';
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(start);
+          d.setDate(start.getDate() + i);
+          const iso = d.toISOString().slice(0, 10);
+          const isSel = iso === selectedDate;
+          html += `
+            <button onclick="window.__selectDay('${iso}')" class="flex flex-col items-center gap-1 py-1">
+              <span class="text-[10px] font-semibold ${isSel ? 'text-gray-900' : 'text-gray-400'}">${labels[i]}</span>
+              <span class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
+                isSel ? 'bg-[#111827] text-white shadow-sm' : 'text-gray-600 hover:bg-gray-100'
+              }">
+                ${d.getDate()}
+              </span>
+            </button>
+          `;
+        }
+        weekStrip.innerHTML = html;
+      }
+
+      function renderTimeline() {
+        const sorted = [...getFilteredEvents()].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+
+        if (sorted.length === 0) {
+          timelineList.innerHTML = '<div class="text-center py-10 text-xs text-gray-400">No hay eventos para mostrar con este filtro.</div>';
+          return;
+        }
+
+        timelineList.innerHTML = sorted.map((ev, idx) => {
+          const meta = getStatusMeta(ev.status);
+          const dObj = new Date((ev.date || '') + 'T12:00:00');
+          const dayLabel = isNaN(dObj.getTime()) ? '--' : dObj.getDate();
+          const monLabel = isNaN(dObj.getTime())
+            ? ''
+            : dObj.toLocaleDateString('es-ES', { month: 'short' }).toUpperCase();
+
+          const team = Array.isArray(ev.assignedTeam) ? ev.assignedTeam : [];
+
+          return `
+            <div class="flex items-stretch gap-3 sm:gap-4 anim-up" style="animation-delay: ${Math.min(idx * 45, 300)}ms">
+              <!-- Columna izquierda de fecha/hora estilo Timeline -->
+              <div class="w-12 shrink-0 flex flex-col items-center pt-2">
+                <span class="text-sm font-extrabold text-gray-900 leading-none">${dayLabel}</span>
+                <span class="text-[10px] font-bold text-gray-400 mt-0.5">${monLabel}</span>
+                <div class="w-px flex-1 bg-gray-200 mt-2"></div>
+              </div>
+
+              <!-- Tarjeta pastel del evento -->
+              <div
+                onclick="window.__selectDay('${ev.date}')"
+                class="flex-1 rounded-2xl p-4 border ${meta.card} cursor-pointer transition-all duration-300 hover:-translate-y-0.5 space-y-2.5"
+              >
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <h3 class="text-sm font-bold text-gray-900 leading-snug">${escapeHtml(ev.title)}</h3>
+                    <p class="text-[11px] text-gray-600 mt-0.5">${escapeHtml(ev.theme || 'Evento 3B')}</p>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0 ${meta.pill}">
+                    ${meta.label}
+                  </span>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-gray-600">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="font-semibold truncate">📍 ${escapeHtml(ev.location)}</span>
+                    <span>•</span>
+                    <span>${ev.guestCount || 0} inv.</span>
+                  </div>
+                  ${team.length > 0 ? `
+                    <span class="px-2 py-0.5 rounded-full bg-white/80 text-[10px] font-bold text-gray-800">
+                      👥 ${team.length} en equipo
+                    </span>
+                  ` : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderAll() {
+        renderCalendar();
+        renderSelectedDayPanel();
+        renderWeekStrip();
+        renderTimeline();
+      }
+
+      window.__selectDay = function (iso) {
+        selectedDate = iso;
+        const d = new Date(iso + 'T12:00:00');
+        if (!isNaN(d.getTime())) {
+          viewMonth = new Date(d.getFullYear(), d.getMonth(), 1);
+        }
+        renderAll();
+      };
+
+      document.getElementById('prevMonthBtn').addEventListener('click', () => {
+        viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() - 1, 1);
+        renderCalendar();
+      });
+
+      document.getElementById('nextMonthBtn').addEventListener('click', () => {
+        viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 1);
+        renderCalendar();
+      });
+
+      document.querySelectorAll('.filter-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          statusFilter = btn.getAttribute('data-filter') || 'All';
+          document.querySelectorAll('.filter-pill').forEach(b => b.classList.remove('ring-2', 'ring-gray-900'));
+          btn.classList.add('ring-2', 'ring-gray-900');
+          renderAll();
+        });
+      });
+
+      window.addEventListener('storage', (e) => {
+        if (e.key === EVENTS_KEY) {
+          readLocalEvents();
+          renderAll();
+        }
+      });
+
+      readLocalEvents();
+      renderAll();
+      void syncEvents();
+      setInterval(() => void syncEvents(), 8000);
+    })();
+  </script>
+</body>
+</html>
