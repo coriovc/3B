@@ -371,3 +371,52 @@ html[data-theme="light"] .luxury-select-option:hover {
   color: #9A742E !important;
 }
 
+
+/* ==========================================================================
+   ANIMACIONES FLUIDAS DEL PORTAL DE STAFF (Bento Warm Cream & Charcoal)
+   ========================================================================== */
+@keyframes staffFadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes staffPopIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.94) translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes staffWaveBar {
+  0%, 100% {
+    transform: scaleY(0.45);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.staff-fade-up {
+  animation: staffFadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.staff-pop-in {
+  animation: staffPopIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.staff-wave-bar {
+  transform-origin: center;
+  animation: staffWaveBar 1.6s ease-in-out infinite;
+}
