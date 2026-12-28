@@ -2898,18 +2898,27 @@ const Dashboard: React.FC = () => {
                 key={item.id}
                 to={item.path}
                 aria-label={item.label}
-                className={`relative group w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 ${
-                  isActive ? `${shell.iconActive} scale-105` : shell.iconIdle
+                className={`relative group flex flex-col items-center justify-center transition-all duration-300 ${
+                  isActive
+                    ? `${shell.iconActive} w-14 py-1.5 px-1 rounded-2xl gap-0.5`
+                    : `${shell.iconIdle} w-10 h-10 rounded-full`
                 }`}
               >
-                <SafeIcon name={item.icon} size={18} />
-                <span
-                  className={`pointer-events-none absolute left-full ml-3 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shadow-xl opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 z-50 ${
-                    isDarkBento ? 'bg-[#FACC15] text-[#1F1F23]' : 'bg-[#1F1F23] text-white'
-                  }`}
-                >
-                  {item.label}
-                </span>
+                <SafeIcon name={item.icon} size={isActive ? 16 : 18} />
+                {isActive && (
+                  <span className="text-[9px] font-bold leading-tight text-center truncate max-w-[52px]">
+                    {item.label}
+                  </span>
+                )}
+                {!isActive && (
+                  <span
+                    className={`pointer-events-none absolute left-full ml-3 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shadow-xl opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 z-50 ${
+                      isDarkBento ? 'bg-[#FACC15] text-[#1F1F23]' : 'bg-[#1F1F23] text-white'
+                    }`}
+                  >
+                    {item.label}
+                  </span>
+                )}
               </Link>
             );
           })}
@@ -2924,18 +2933,27 @@ const Dashboard: React.FC = () => {
                 key={item.id}
                 to={item.path}
                 aria-label={item.label}
-                className={`relative group w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 ${
-                  isActive ? `${shell.iconActive} scale-105` : shell.iconIdle
+                className={`relative group flex flex-col items-center justify-center transition-all duration-300 ${
+                  isActive
+                    ? `${shell.iconActive} w-14 py-1.5 px-1 rounded-2xl gap-0.5`
+                    : `${shell.iconIdle} w-10 h-10 rounded-full`
                 }`}
               >
-                <SafeIcon name={item.icon} size={18} />
-                <span
-                  className={`pointer-events-none absolute left-full ml-3 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shadow-xl opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 z-50 ${
-                    isDarkBento ? 'bg-[#FACC15] text-[#1F1F23]' : 'bg-[#1F1F23] text-white'
-                  }`}
-                >
-                  {item.label}
-                </span>
+                <SafeIcon name={item.icon} size={isActive ? 16 : 18} />
+                {isActive && (
+                  <span className="text-[9px] font-bold leading-tight text-center truncate max-w-[52px]">
+                    {item.label}
+                  </span>
+                )}
+                {!isActive && (
+                  <span
+                    className={`pointer-events-none absolute left-full ml-3 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shadow-xl opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 z-50 ${
+                      isDarkBento ? 'bg-[#FACC15] text-[#1F1F23]' : 'bg-[#1F1F23] text-white'
+                    }`}
+                  >
+                    {item.label}
+                  </span>
+                )}
               </Link>
             );
           })}
