@@ -2396,6 +2396,61 @@ const Overview: React.FC<{ isDarkBento?: boolean }> = ({ isDarkBento = false }) 
   const userStr = typeof window !== 'undefined' ? localStorage.getItem('3b_user') : null;
   const userName = userStr ? (JSON.parse(userStr)?.name || 'Equipo 3B') : 'Equipo 3B';
 
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [aiReply, setAiReply] = useState<string | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
+
+  const handleAiChat = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = aiPrompt.trim();
+    if (!q || aiLoading) return;
+    const lower = q.toLowerCase();
+
+    if (lower.includes('nuevo cliente') || lower.includes('crear cliente')) {
+      navigate('/dashboard/clients/new');
+      return;
+    }
+    if (lower.includes('nueva cotiz') || lower.includes('crear cotiz')) {
+      navigate('/dashboard/quotations/new');
+      return;
+    }
+    if (lower.includes('nuevo evento') || lower.includes('crear evento')) {
+      navigate('/dashboard/events/new');
+      return;
+    }
+    if (lower.includes('ingreso') || lower.includes('ganancia') || lower.includes('finan') || lower.includes('resumen')) {
+      setAiReply(
+        `Balance actual: Ingresos ${formatCurrency(summary.totalIncome)}, Gastos ${formatCurrency(summary.totalExpenses)} y Utilidad Neta ${formatCurrency(summary.netProfit)}. Tienes ${summary.confirmedEventsCount} eventos confirmados y ${summary.totalClients} clientes.`
+      );
+      setAiPrompt('');
+      return;
+    }
+
+    setAiLoading(true);
+    try {
+      const ideas = await generateEventIdeas(q);
+      if (Array.isArray(ideas) && ideas.length > 0) {
+        const first = ideas[0];
+        setAiReply(
+          typeof first === 'string'
+            ? first
+            : `${first.title || 'Propuesta 3B'}: ${first.description || JSON.stringify(first)}`
+        );
+      } else {
+        setAiReply(
+          `Tienes ${summary.totalEvents} eventos (${summary.confirmedEventsCount} confirmados), ${summary.totalClients} clientes y ${summary.approvedQuotesCount} cotizaciones aprobadas. ¿Deseas abrir Clientes, Cotizaciones o Eventos?`
+        );
+      }
+    } catch {
+      setAiReply(
+        `Resumen rápido: ${summary.totalEvents} eventos registrados, ${summary.totalClients} clientes y utilidad neta de ${formatCurrency(summary.netProfit)}.`
+      );
+    } finally {
+      setAiLoading(false);
+      setAiPrompt('');
+    }
+  };
+
   const spotlightSlides = [
     {
       title: 'Ingresos Totales',
@@ -2439,34 +2494,112 @@ const Overview: React.FC<{ isDarkBento?: boolean }> = ({ isDarkBento = false }) 
           FILA 1 DEL BENTO: BIENVENIDA + PULSO EN VIVO (8) | AGENDA (4)
          ===================================================================== */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Bienvenida y Pulso Financiero */}
+        {/* Bienvenida + Chat IA (Izquierda Centrada) & Nebula Dorado/Negro Animada (Derecha) */}
         <div
-          className={`lg:col-span-8 rounded-[26px] p-5 sm:p-6 ${b.card} staff-fade-up flex flex-col justify-between gap-4`}
+          className={`lg:col-span-8 rounded-[26px] p-5 sm:p-6 ${b.card} staff-fade-up flex flex-col justify-between gap-4 overflow-hidden`}
           style={{ animationDelay: '40ms' }}
         >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h1 className={`text-xl sm:text-2xl font-bold tracking-tight ${b.heading}`}>
-                Hola, {userName} 👋
-              </h1>
-              <p className={`text-xs sm:text-sm mt-0.5 ${b.muted}`}>
-                Resumen general de ingresos, eventos y clientes en tiempo real
-              </p>
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
+            {/* Izquierda centrada: Hola, (usuario) + Chat IA */}
+            <div className="md:col-span-7 flex flex-col justify-center space-y-3.5 py-1">
+              <div>
+                <h1 className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${b.heading}`}>
+                  Hola, {userName} 👋
+                </h1>
+                <p className={`text-xs sm:text-sm mt-1 ${b.muted}`}>
+                  ¿Qué quieres hacer hoy?
+                </p>
+              </div>
+
+              {/* Input de Chat con IA */}
+              <form
+                onSubmit={handleAiChat}
+                className={`rounded-2xl p-1.5 pl-3.5 flex items-center gap-2 transition-all ${b.inner}`}
+              >
+                <Icons.Sparkles size={16} className="text-[#C5A059] shrink-0" />
+                <input
+                  type="text"
+                  value={aiPrompt}
+                  onChange={(e) => setAiPrompt(e.target.value)}
+                  placeholder="Pregúntale a la IA o escribe una acción..."
+                  className={`flex-1 bg-transparent text-xs sm:text-sm outline-none ${b.heading}`}
+                />
+                <button
+                  type="submit"
+                  disabled={aiLoading}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 transition-transform hover:scale-[1.03] disabled:opacity-50 ${b.darkPill}`}
+                >
+                  {aiLoading ? (
+                    <Icons.Loader2 size={14} className="animate-spin" />
+                  ) : (
+                    <Icons.Send size={13} />
+                  )}
+                  <span>{aiLoading ? 'Pensando...' : 'Enviar'}</span>
+                </button>
+              </form>
+
+              {aiReply && (
+                <div className={`rounded-2xl p-3 text-xs leading-relaxed flex items-start justify-between gap-2 ${b.inner} ${b.heading}`}>
+                  <div className="flex items-start gap-2">
+                    <Icons.Bot size={15} className="text-[#C5A059] shrink-0 mt-0.5" />
+                    <span>{aiReply}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setAiReply(null)}
+                    className={`shrink-0 ${b.muted} hover:opacity-80`}
+                  >
+                    <Icons.X size={13} />
+                  </button>
+                </div>
+              )}
+
+              {/* Atajos rápidos */}
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => navigate('/dashboard/quotations/new')}
+                  className={`px-3 py-1.5 rounded-full text-[11px] font-semibold transition-all hover:-translate-y-0.5 ${b.inner} ${b.heading}`}
+                >
+                  + Nueva Cotización
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/dashboard/clients/new')}
+                  className={`px-3 py-1.5 rounded-full text-[11px] font-semibold transition-all hover:-translate-y-0.5 ${b.inner} ${b.heading}`}
+                >
+                  + Nuevo Cliente
+                </button>
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                onClick={() => navigate('/dashboard/quotations/new')}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all hover:-translate-y-0.5 ${b.inner} ${b.heading}`}
-              >
-                + Nueva Cotización
-              </button>
-              <button
-                onClick={() => navigate('/dashboard/clients/new')}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all hover:-translate-y-0.5 ${b.inner} ${b.heading}`}
-              >
-                + Nuevo Cliente
-              </button>
+            {/* Derecha: Nebula animada dorado y negro */}
+            <div className="md:col-span-5 relative min-h-[175px] rounded-[22px] bg-[#09090B] overflow-hidden flex items-center justify-center shadow-inner">
+              {/* Orbes de nebula animados */}
+              <div
+                className="nebula-orbit absolute -inset-8 opacity-85 pointer-events-none"
+                style={{
+                  background:
+                    'radial-gradient(circle at 30% 30%, rgba(250, 204, 21, 0.55) 0%, rgba(197, 160, 89, 0.35) 28%, rgba(17, 17, 20, 0.9) 62%, #09090B 100%)',
+                  filter: 'blur(18px)',
+                }}
+              />
+              <div
+                className="nebula-float absolute w-36 h-36 rounded-full pointer-events-none"
+                style={{
+                  background:
+                    'radial-gradient(circle, rgba(250, 204, 21, 0.7) 0%, rgba(197, 160, 89, 0.25) 55%, transparent 75%)',
+                  filter: 'blur(14px)',
+                }}
+              />
+              <div className="relative z-10 flex flex-col items-center justify-center text-center px-4">
+                <div className="w-12 h-12 rounded-full border border-[#FACC15]/50 bg-black/50 backdrop-blur-md flex items-center justify-center shadow-[0_0_25px_rgba(250,204,21,0.35)]">
+                  <Icons.Sparkles size={20} className="text-[#FACC15]" />
+                </div>
+                <span className="mt-2.5 text-[11px] font-bold uppercase tracking-[0.22em] text-[#FACC15]">
+                  3B Asistente IA
+                </span>
+              </div>
             </div>
           </div>
 
