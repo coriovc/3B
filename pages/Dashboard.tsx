@@ -2956,68 +2956,6 @@ const Overview: React.FC<{ isDarkBento?: boolean }> = ({ isDarkBento = false }) 
               </div>
             </div>
           </div>
-
-          {/* Barra estilo reproductor con métrica en vivo */}
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-stretch">
-            <div
-              onClick={() => navigate(currentSlide.route)}
-              className={`sm:col-span-8 rounded-2xl p-3.5 ${b.inner} flex items-center justify-between gap-3 cursor-pointer transition-all duration-300 hover:-translate-y-0.5`}
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${b.darkPill}`}>
-                  <Icons.TrendingUp size={18} />
-                </div>
-                <div className="min-w-0">
-                  <div className={`text-xs font-medium truncate ${b.muted}`}>
-                    {currentSlide.title} • {currentSlide.subtitle}
-                  </div>
-                  <div className={`text-lg font-extrabold tracking-tight truncate ${b.heading}`}>
-                    {currentSlide.value}
-                  </div>
-                </div>
-              </div>
-
-              {/* Barras animadas */}
-              <div className="hidden md:flex items-center gap-1 h-6 px-2">
-                {[0.5, 0.9, 0.65, 1, 0.7, 0.85, 0.55, 0.95, 0.6, 0.8].map((h, i) => (
-                  <span
-                    key={i}
-                    className={`w-1 rounded-full staff-wave-bar ${
-                      isDarkBento ? 'bg-[#FACC15]' : 'bg-[#1F1F23]'
-                    }`}
-                    style={{
-                      height: `${Math.round(h * 20)}px`,
-                      animationDelay: `${i * 0.12}s`,
-                    }}
-                  />
-                ))}
-              </div>
-
-              <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#FACC15] text-[#1F1F23] shrink-0">
-                {currentSlide.badge}
-              </span>
-            </div>
-
-            <div className="sm:col-span-4 grid grid-cols-2 gap-3">
-              <button
-                onClick={() =>
-                  setActiveMetricIdx((prev) => (prev - 1 + spotlightSlides.length) % spotlightSlides.length)
-                }
-                className={`rounded-2xl p-3 ${b.inner} flex flex-col items-center justify-center gap-1 transition-all duration-300 hover:-translate-y-0.5`}
-              >
-                <Icons.Rewind size={15} className={b.heading} />
-                <span className={`text-[11px] font-semibold ${b.muted}`}>Anterior</span>
-              </button>
-
-              <button
-                onClick={() => setActiveMetricIdx((prev) => (prev + 1) % spotlightSlides.length)}
-                className={`rounded-2xl p-3 ${b.inner} flex flex-col items-center justify-center gap-1 transition-all duration-300 hover:-translate-y-0.5`}
-              >
-                <Icons.FastForward size={15} className={b.heading} />
-                <span className={`text-[11px] font-semibold ${b.muted}`}>Siguiente</span>
-              </button>
-            </div>
-          </div>
         </div>
 
         {/* Mini Calendario Mensual & Próximo Evento */}
