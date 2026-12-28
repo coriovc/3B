@@ -2863,12 +2863,11 @@ const Dashboard: React.FC = () => {
       {/* =====================================================================
           SIDEBAR MINIMALISTA DE ICONOS EN CÁPSULAS (DESKTOP)
          ===================================================================== */}
-      <aside className="hidden md:flex flex-col items-center justify-between w-[84px] py-5 px-3 shrink-0 z-40">
+      <aside className="hidden md:flex flex-col items-center justify-between w-[84px] py-5 px-3 shrink-0 z-50">
         {/* Logo superior */}
         <Link
           to="/dashboard"
-          className="flex flex-col items-center gap-1 group"
-          title="3B Decoraciones"
+          className="relative flex flex-col items-center gap-1 group"
         >
           <img
             src={logoImg}
@@ -2877,6 +2876,13 @@ const Dashboard: React.FC = () => {
           />
           <span className={`text-[11px] font-extrabold tracking-tight ${isDarkBento ? 'text-white' : 'text-[#1F1F23]'}`}>
             3B
+          </span>
+          <span
+            className={`pointer-events-none absolute left-full ml-3 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shadow-xl opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 z-50 ${
+              isDarkBento ? 'bg-[#FACC15] text-[#1F1F23]' : 'bg-[#1F1F23] text-white'
+            }`}
+          >
+            3B Decoraciones
           </span>
         </Link>
 
@@ -2891,12 +2897,19 @@ const Dashboard: React.FC = () => {
               <Link
                 key={item.id}
                 to={item.path}
-                title={item.label}
-                className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 ${
+                aria-label={item.label}
+                className={`relative group w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 ${
                   isActive ? `${shell.iconActive} scale-105` : shell.iconIdle
                 }`}
               >
                 <SafeIcon name={item.icon} size={18} />
+                <span
+                  className={`pointer-events-none absolute left-full ml-3 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shadow-xl opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 z-50 ${
+                    isDarkBento ? 'bg-[#FACC15] text-[#1F1F23]' : 'bg-[#1F1F23] text-white'
+                  }`}
+                >
+                  {item.label}
+                </span>
               </Link>
             );
           })}
@@ -2910,12 +2923,19 @@ const Dashboard: React.FC = () => {
               <Link
                 key={item.id}
                 to={item.path}
-                title={item.label}
-                className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 ${
+                aria-label={item.label}
+                className={`relative group w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 ${
                   isActive ? `${shell.iconActive} scale-105` : shell.iconIdle
                 }`}
               >
                 <SafeIcon name={item.icon} size={18} />
+                <span
+                  className={`pointer-events-none absolute left-full ml-3 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shadow-xl opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 z-50 ${
+                    isDarkBento ? 'bg-[#FACC15] text-[#1F1F23]' : 'bg-[#1F1F23] text-white'
+                  }`}
+                >
+                  {item.label}
+                </span>
               </Link>
             );
           })}
@@ -2925,27 +2945,45 @@ const Dashboard: React.FC = () => {
         <div className={`rounded-[26px] p-1.5 flex flex-col items-center gap-2 ${shell.capsule}`}>
           <Link
             to="/"
-            title="Ver Sitio Web"
-            className={`w-9 h-9 rounded-full flex items-center justify-center transition-all ${shell.iconIdle}`}
+            aria-label="Ver Sitio Web"
+            className={`relative group w-9 h-9 rounded-full flex items-center justify-center transition-all ${shell.iconIdle}`}
           >
             <Icons.Globe size={16} />
+            <span
+              className={`pointer-events-none absolute left-full ml-3 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shadow-xl opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 z-50 ${
+                isDarkBento ? 'bg-[#FACC15] text-[#1F1F23]' : 'bg-[#1F1F23] text-white'
+              }`}
+            >
+              Ver Sitio Web
+            </span>
           </Link>
           <button
             onClick={handleLogout}
-            title="Cerrar Sesión"
-            className="w-9 h-9 rounded-full flex items-center justify-center text-rose-500 hover:bg-rose-500/10 transition-all"
+            aria-label="Cerrar Sesión"
+            className="relative group w-9 h-9 rounded-full flex items-center justify-center text-rose-500 hover:bg-rose-500/10 transition-all"
           >
             <Icons.LogOut size={16} />
+            <span className="pointer-events-none absolute left-full ml-3 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shadow-xl opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 z-50 bg-rose-600 text-white">
+              Cerrar Sesión
+            </span>
           </button>
-          <img
-            src={
-              currentUser?.avatar ||
-              'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80'
-            }
-            alt={currentUser?.name || 'Perfil'}
-            title={currentUser?.name || 'Administrador'}
-            className="w-9 h-9 rounded-full object-cover ring-2 ring-[#FACC15]"
-          />
+          <div className="relative group">
+            <img
+              src={
+                currentUser?.avatar ||
+                'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80'
+              }
+              alt={currentUser?.name || 'Perfil'}
+              className="w-9 h-9 rounded-full object-cover ring-2 ring-[#FACC15]"
+            />
+            <span
+              className={`pointer-events-none absolute left-full ml-3 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shadow-xl opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 z-50 ${
+                isDarkBento ? 'bg-[#FACC15] text-[#1F1F23]' : 'bg-[#1F1F23] text-white'
+              }`}
+            >
+              {currentUser?.name || 'Administrador'}
+            </span>
+          </div>
         </div>
       </aside>
 
