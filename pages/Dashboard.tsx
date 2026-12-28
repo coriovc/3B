@@ -1,4 +1,5 @@
 ﻿import React, { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { Routes, Route, Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import * as Icons from 'lucide-react';
 import { jsPDF } from 'jspdf';
@@ -1574,11 +1575,12 @@ const QuotationsView: React.FC = () => {
       </div>
 
       {/* PANEL FLOTANTE SOBREPUESTO AL LADO DERECHO CON TODAS LAS ACCIONES */}
-      {selectedQuote && (
-        <div
-          className="fixed inset-0 z-50 flex justify-end p-3 sm:p-5 bg-black/30 backdrop-blur-[2px]"
-          onClick={() => setSelectedQuote(null)}
-        >
+      {selectedQuote &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[120] flex justify-end p-3 sm:p-5 bg-black/35 backdrop-blur-[2px]"
+            onClick={() => setSelectedQuote(null)}
+          >
           <div
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-md bg-white text-[#1F1F23] rounded-[28px] p-6 shadow-2xl ring-1 ring-black/[0.06] flex flex-col justify-between gap-4 overflow-y-auto no-scrollbar staff-pop-in"
@@ -1729,8 +1731,9 @@ const QuotationsView: React.FC = () => {
               </div>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
 
       <InvoicePDFPreviewModal
         data={previewPdfQuote}
@@ -1944,8 +1947,8 @@ const CreateQuotation: React.FC = () => {
     },
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm">
+  return createPortal(
+    <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm">
       <div
         className={`w-full max-w-2xl rounded-[32px] p-6 sm:p-8 shadow-2xl staff-pop-in space-y-6 max-h-[92vh] overflow-y-auto no-scrollbar ${
           isDark
@@ -2332,7 +2335,8 @@ const CreateQuotation: React.FC = () => {
         onClose={() => setIsClientModalOpen(false)}
         onClientSaved={handleClientSavedFromModal}
       />
-    </div>
+    </div>,
+    document.body
   );
 };
 
@@ -2524,11 +2528,12 @@ const InvoicesView: React.FC = () => {
       </div>
 
       {/* PANEL FLOTANTE SOBREPUESTO AL LADO DERECHO CON TODAS LAS ACCIONES */}
-      {selectedInvoice && (
-        <div
-          className="fixed inset-0 z-50 flex justify-end p-3 sm:p-5 bg-black/30 backdrop-blur-[2px]"
-          onClick={() => setSelectedInvoice(null)}
-        >
+      {selectedInvoice &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[120] flex justify-end p-3 sm:p-5 bg-black/35 backdrop-blur-[2px]"
+            onClick={() => setSelectedInvoice(null)}
+          >
           <div
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-md bg-white text-[#1F1F23] rounded-[28px] p-6 shadow-2xl ring-1 ring-black/[0.06] flex flex-col justify-between gap-4 overflow-y-auto no-scrollbar staff-pop-in"
@@ -2712,8 +2717,9 @@ const InvoicesView: React.FC = () => {
               </button>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
 
       <InvoicePDFPreviewModal
         data={previewPdfInvoice}

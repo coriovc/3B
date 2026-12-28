@@ -427,11 +427,12 @@ export const ClientsView: React.FC = () => {
       )}
 
       {/* PANEL FLOTANTE SOBREPUESTO AL LADO DERECHO (ESTILO COTIZACIONES) */}
-      {selectedClientDetail && (
-        <div
-          className="fixed inset-0 z-50 flex justify-end p-3 sm:p-5 bg-black/30 backdrop-blur-[2px]"
-          onClick={() => setSelectedClientDetail(null)}
-        >
+      {selectedClientDetail &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[120] flex justify-end p-3 sm:p-5 bg-black/35 backdrop-blur-[2px]"
+            onClick={() => setSelectedClientDetail(null)}
+          >
           <div
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-md bg-white text-[#1F1F23] rounded-[28px] p-6 shadow-2xl ring-1 ring-black/[0.06] flex flex-col justify-between gap-4 overflow-y-auto no-scrollbar staff-pop-in"
@@ -615,8 +616,9 @@ export const ClientsView: React.FC = () => {
               </div>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
 
       {/* MODAL PARA AGREGAR / EDITAR CLIENTE */}
       <ClientModal 
