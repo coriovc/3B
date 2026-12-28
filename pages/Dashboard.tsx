@@ -3046,7 +3046,7 @@ const Dashboard: React.FC = () => {
         </Link>
 
         {/* Cápsula 1: Operaciones Principales */}
-        <div className={`rounded-[26px] p-1.5 flex flex-col items-center gap-1.5 ${shell.capsule}`}>
+        <div className={`rounded-[26px] p-1.5 flex flex-col items-center gap-1.5 w-[52px] ${shell.capsule}`}>
           {primaryGroup.map((item) => {
             const isActive =
               item.path === '/dashboard'
@@ -3057,21 +3057,21 @@ const Dashboard: React.FC = () => {
                 key={item.id}
                 to={item.path}
                 aria-label={item.label}
-                className={`relative group flex flex-col items-center justify-center transition-all duration-300 ${
+                className={`relative group flex items-center transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                   isActive
-                    ? `${shell.iconActive} w-14 py-1.5 px-1 rounded-2xl gap-0.5`
-                    : `${shell.iconIdle} w-10 h-10 rounded-full`
+                    ? `${shell.pillActive} self-start h-10 px-4 rounded-full gap-2 w-max z-50 shadow-lg`
+                    : `${shell.iconIdle} justify-center w-10 h-10 rounded-full`
                 }`}
               >
-                <SafeIcon name={item.icon} size={isActive ? 16 : 18} />
+                <SafeIcon name={item.icon} size={17} />
                 {isActive && (
-                  <span className="text-[9px] font-bold leading-tight text-center truncate max-w-[52px]">
+                  <span className="text-xs font-bold whitespace-nowrap">
                     {item.label}
                   </span>
                 )}
                 {!isActive && (
                   <span
-                    className={`pointer-events-none absolute left-full ml-3 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shadow-xl opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 z-50 ${
+                    className={`pointer-events-none absolute left-full ml-3 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shadow-xl opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 z-50 ${
                       isDarkBento ? 'bg-[#FACC15] text-[#1F1F23]' : 'bg-[#1F1F23] text-white'
                     }`}
                   >
@@ -3084,7 +3084,7 @@ const Dashboard: React.FC = () => {
         </div>
 
         {/* Cápsula 2: Administración & Ajustes */}
-        <div className={`rounded-[26px] p-1.5 flex flex-col items-center gap-1.5 ${shell.capsule}`}>
+        <div className={`rounded-[26px] p-1.5 flex flex-col items-center gap-1.5 w-[52px] ${shell.capsule}`}>
           {secondaryGroup.map((item) => {
             const isActive = location.pathname.startsWith(item.path);
             return (
@@ -3092,21 +3092,21 @@ const Dashboard: React.FC = () => {
                 key={item.id}
                 to={item.path}
                 aria-label={item.label}
-                className={`relative group flex flex-col items-center justify-center transition-all duration-300 ${
+                className={`relative group flex items-center transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                   isActive
-                    ? `${shell.iconActive} w-14 py-1.5 px-1 rounded-2xl gap-0.5`
-                    : `${shell.iconIdle} w-10 h-10 rounded-full`
+                    ? `${shell.pillActive} self-start h-10 px-4 rounded-full gap-2 w-max z-50 shadow-lg`
+                    : `${shell.iconIdle} justify-center w-10 h-10 rounded-full`
                 }`}
               >
-                <SafeIcon name={item.icon} size={isActive ? 16 : 18} />
+                <SafeIcon name={item.icon} size={17} />
                 {isActive && (
-                  <span className="text-[9px] font-bold leading-tight text-center truncate max-w-[52px]">
+                  <span className="text-xs font-bold whitespace-nowrap">
                     {item.label}
                   </span>
                 )}
                 {!isActive && (
                   <span
-                    className={`pointer-events-none absolute left-full ml-3 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shadow-xl opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 z-50 ${
+                    className={`pointer-events-none absolute left-full ml-3 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shadow-xl opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 z-50 ${
                       isDarkBento ? 'bg-[#FACC15] text-[#1F1F23]' : 'bg-[#1F1F23] text-white'
                     }`}
                   >
