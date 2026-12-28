@@ -526,3 +526,127 @@ html[data-theme="light"] main textarea {
 .nebula-float {
   animation: nebulaFloat 6s ease-in-out infinite;
 }
+
+/* ==========================================================================
+   AJUSTES GLOBALES DE MODO OSCURO (Títulos, Tarjetas, Tablas y Modales)
+   ========================================================================== */
+html.dark main .bg-white,
+html.dark .fixed .bg-white,
+html[data-theme="dark"] main .bg-white,
+html[data-theme="dark"] .fixed .bg-white {
+  background-color: #1C1C21 !important;
+  color: #F8FAFC !important;
+}
+
+html.dark main .bg-\[\#F7F4ED\],
+html.dark main .bg-\[\#F3F4F6\],
+html.dark main .bg-\[\#FAFAFA\],
+html.dark main .bg-\[\#F8F8FA\],
+html.dark main .bg-\[\#F9FAFB\],
+html.dark .fixed .bg-\[\#F7F4ED\],
+html.dark .fixed .bg-\[\#F3F4F6\],
+html.dark .fixed .bg-\[\#FAFAFA\],
+html.dark .fixed .bg-\[\#F9FAFB\],
+html[data-theme="dark"] main .bg-\[\#F7F4ED\],
+html[data-theme="dark"] main .bg-\[\#F3F4F6\],
+html[data-theme="dark"] main .bg-\[\#FAFAFA\],
+html[data-theme="dark"] main .bg-\[\#F8F8FA\],
+html[data-theme="dark"] main .bg-\[\#F9FAFB\],
+html[data-theme="dark"] .fixed .bg-\[\#F7F4ED\],
+html[data-theme="dark"] .fixed .bg-\[\#F3F4F6\],
+html[data-theme="dark"] .fixed .bg-\[\#FAFAFA\],
+html[data-theme="dark"] .fixed .bg-\[\#F9FAFB\] {
+  background-color: #25252B !important;
+  color: #F8FAFC !important;
+}
+
+/* Textos oscuros pasan a blanco/claro en modo oscuro (sin afectar bloques pastel o dorados) */
+html.dark main h1,
+html.dark main h2,
+html.dark main h3,
+html.dark main h4,
+html.dark .fixed h1,
+html.dark .fixed h2,
+html.dark .fixed h3,
+html.dark .fixed h4,
+html[data-theme="dark"] main h1,
+html[data-theme="dark"] main h2,
+html[data-theme="dark"] main h3,
+html[data-theme="dark"] main h4,
+html[data-theme="dark"] .fixed h1,
+html[data-theme="dark"] .fixed h2,
+html[data-theme="dark"] .fixed h3,
+html[data-theme="dark"] .fixed h4 {
+  color: #F8FAFC !important;
+}
+
+html.dark main [style*="background-color"] h1,
+html.dark main [style*="background-color"] h2,
+html.dark main [style*="background-color"] h3,
+html.dark main [style*="background-color"] h4,
+html[data-theme="dark"] main [style*="background-color"] h1,
+html[data-theme="dark"] main [style*="background-color"] h2,
+html[data-theme="dark"] main [style*="background-color"] h3,
+html[data-theme="dark"] main [style*="background-color"] h4 {
+  color: #111827 !important;
+}
+
+html.dark main .text-\[\#1F1F23\],
+html.dark main .text-\[\#111827\],
+html.dark main .text-\[\#0F172A\],
+html.dark main .text-\[\#374151\],
+html.dark main .text-\[\#4B5563\],
+html.dark .fixed .text-\[\#1F1F23\],
+html.dark .fixed .text-\[\#111827\],
+html.dark .fixed .text-\[\#374151\],
+html.dark .fixed .text-\[\#4B5563\],
+html[data-theme="dark"] main .text-\[\#1F1F23\],
+html[data-theme="dark"] main .text-\[\#111827\],
+html[data-theme="dark"] main .text-\[\#0F172A\],
+html[data-theme="dark"] main .text-\[\#374151\],
+html[data-theme="dark"] main .text-\[\#4B5563\],
+html[data-theme="dark"] .fixed .text-\[\#1F1F23\],
+html[data-theme="dark"] .fixed .text-\[\#111827\],
+html[data-theme="dark"] .fixed .text-\[\#374151\],
+html[data-theme="dark"] .fixed .text-\[\#4B5563\] {
+  color: #F1F5F9 !important;
+}
+
+/* Mantener texto oscuro dentro de botones o píldoras amarillas/doradas/pastel */
+html.dark .bg-\[\#FACC15\],
+html.dark .bg-\[\#FACC15\] *,
+html.dark .bg-\[\#FEF9C3\],
+html.dark .bg-\[\#FEF9C3\] *,
+html.dark .bg-amber-100,
+html.dark .bg-emerald-100,
+html.dark .bg-sky-100,
+html.dark .bg-rose-100,
+html.dark [style*="background-color"] {
+  color: #111827 !important;
+}
+
+html.dark main .text-\[\#7A766E\],
+html.dark main .text-\[\#6B7280\],
+html.dark .fixed .text-\[\#7A766E\],
+html.dark .fixed .text-\[\#6B7280\],
+html[data-theme="dark"] main .text-\[\#7A766E\],
+html[data-theme="dark"] main .text-\[\#6B7280\],
+html[data-theme="dark"] .fixed .text-\[\#7A766E\],
+html[data-theme="dark"] .fixed .text-\[\#6B7280\] {
+  color: #A1A1AA !important;
+}
+
+/* Inputs y bordes en modo oscuro */
+html.dark main input:not([type="checkbox"]):not([type="radio"]),
+html.dark main select,
+html.dark main textarea,
+html.dark .fixed input:not([type="checkbox"]):not([type="radio"]),
+html.dark .fixed select,
+html.dark .fixed textarea {
+  color: #F8FAFC !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+html.dark main tr:hover {
+  background-color: rgba(255, 255, 255, 0.04) !important;
+}
