@@ -3017,6 +3017,19 @@ const Dashboard: React.FC = () => {
     { id: 'ajustes', label: 'Ajustes', icon: 'Settings', path: '/dashboard/ajustes' },
   ];
 
+  const [showActivePill, setShowActivePill] = useState(true);
+  useEffect(() => {
+    setShowActivePill(true);
+    const timer = setTimeout(() => setShowActivePill(false), 2000);
+    return () => clearTimeout(timer);
+  }, [location.pathname]);
+
+  const activeSection = useMemo(() => {
+    if (location.pathname === '/dashboard') return primaryGroup[0];
+    const all = [...primaryGroup.slice(1), ...secondaryGroup];
+    return all.find((i) => location.pathname.startsWith(i.path)) || primaryGroup[0];
+  }, [location.pathname]);
+
   return (
     <div className={`flex h-screen overflow-hidden transition-colors duration-500 ${shell.bg}`}>
       {/* =====================================================================
@@ -3058,18 +3071,20 @@ const Dashboard: React.FC = () => {
                 to={item.path}
                 aria-label={item.label}
                 className={`relative group flex items-center transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                  isActive
+                  isActive && showActivePill
                     ? `${shell.pillActive} self-start h-10 px-4 rounded-full gap-2 w-max z-50 shadow-lg`
-                    : `${shell.iconIdle} justify-center w-10 h-10 rounded-full`
+                    : isActive
+                      ? `${shell.iconActive} justify-center w-10 h-10 rounded-full scale-105`
+                      : `${shell.iconIdle} justify-center w-10 h-10 rounded-full`
                 }`}
               >
                 <SafeIcon name={item.icon} size={17} />
-                {isActive && (
+                {isActive && showActivePill && (
                   <span className="text-xs font-bold whitespace-nowrap">
                     {item.label}
                   </span>
                 )}
-                {!isActive && (
+                {(!isActive || !showActivePill) && (
                   <span
                     className={`pointer-events-none absolute left-full ml-3 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shadow-xl opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 z-50 ${
                       isDarkBento ? 'bg-[#FACC15] text-[#1F1F23]' : 'bg-[#1F1F23] text-white'
@@ -3093,18 +3108,20 @@ const Dashboard: React.FC = () => {
                 to={item.path}
                 aria-label={item.label}
                 className={`relative group flex items-center transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                  isActive
+                  isActive && showActivePill
                     ? `${shell.pillActive} self-start h-10 px-4 rounded-full gap-2 w-max z-50 shadow-lg`
-                    : `${shell.iconIdle} justify-center w-10 h-10 rounded-full`
+                    : isActive
+                      ? `${shell.iconActive} justify-center w-10 h-10 rounded-full scale-105`
+                      : `${shell.iconIdle} justify-center w-10 h-10 rounded-full`
                 }`}
               >
                 <SafeIcon name={item.icon} size={17} />
-                {isActive && (
+                {isActive && showActivePill && (
                   <span className="text-xs font-bold whitespace-nowrap">
                     {item.label}
                   </span>
                 )}
-                {!isActive && (
+                {(!isActive || !showActivePill) && (
                   <span
                     className={`pointer-events-none absolute left-full ml-3 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shadow-xl opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 z-50 ${
                       isDarkBento ? 'bg-[#FACC15] text-[#1F1F23]' : 'bg-[#1F1F23] text-white'
@@ -3232,6 +3249,14 @@ const Dashboard: React.FC = () => {
             >
               <Icons.Menu size={18} />
             </button>
+
+            {/* Nombre de la sección activa antes de la barra de búsqueda */}
+            <div
+              className={`hidden sm:flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-all duration-300 ${shell.pillActive}`}
+            >
+              <SafeIcon name={activeSection.icon} size={14} />
+              <span>{activeSection.label}</span>
+            </div>
 
             <form onSubmit={handleQuickSearch} className="relative flex-1 max-w-sm">
               <Icons.Search
