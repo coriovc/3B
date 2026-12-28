@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3B Decoraciones — Despacho y Checklist de Eventos</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      background-color: #F4F1EA;
+      color: #1F1F23;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .anim-up {
+      animation: fadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen p-3 sm:p-6 lg:p-8">
+  <div class="max-w-7xl mx-auto space-y-5">
+
+    <!-- BARRA SUPERIOR -->
+    <header class="bg-white rounded-[26px] p-4 sm:p-5 shadow-[0_8px_28px_-10px_rgba(31,31,35,0.08)] ring-1 ring-black/5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 anim-up">
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-2xl bg-[#1F1F23] text-[#FACC15] flex items-center justify-center font-extrabold text-lg shrink-0">
+          3B
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">Despacho &amp; Checklist de Eventos</h1>
+            <span id="syncBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FACC15] text-[#1F1F23]">
+              Conectando...
+            </span>
+          </div>
+          <p class="text-xs text-[#7A766E]">
+            Conectado en tiempo real con el Inventario Principal y MySQL
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="flex items-center gap-2 bg-[#F7F4ED] px-3.5 py-2 rounded-full ring-1 ring-black/5">
+          <span class="text-[11px] font-semibold text-[#7A766E]">Operador activo:</span>
+          <input
+            id="operatorInput"
+            type="text"
+            placeholder="Tu nombre..."
+            class="bg-transparent text-xs font-bold text-[#1F1F23] outline-none w-36"
+          />
+        </div>
+
+        <a
+          href="./#/dashboard/inventario"
+          class="px-4 py-2.5 rounded-full bg-[#1F1F23] text-white text-xs font-bold hover:opacity-90 transition-all"
+        >
+          ← Ir a Inventario Principal
+        </a>
+      </div>
+    </header>
+
+    <!-- CONTENIDO PRINCIPAL BENTO -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+      <!-- COLUMNA IZQUIERDA (7 cols): PASO 1 (EVENTO) + PASO 2 (BUSCAR Y SOLICITAR) -->
+      <div class="lg:col-span-7 space-y-5">
+
+        <!-- PASO 1: SELECCIÓN DEL EVENTO -->
+        <section class="bg-white rounded-[26px] p-5 sm:p-6 shadow-[0_8px_28px_-10px_rgba(31,31,35,0.07)] ring-1 ring-black/5 anim-up" style="animation-delay: 60ms">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-full bg-[#1F1F23] text-[#FACC15] text-xs font-extrabold flex items-center justify-center">1</span>
+              <h2 class="text-base font-bold">Selección del Evento</h2>
+            </div>
+            <span id="selectedEventBadge" class="text-[11px] font-semibold text-[#7A766E]">
+              Elige un evento para comenzar
+            </span>
+          </div>
+
+          <select
+            id="eventSelect"
+            class="w-full px-4 py-3 rounded-2xl bg-[#F7F4ED] text-sm font-semibold text-[#1F1F23] ring-1 ring-black/10 outline-none focus:ring-2 focus:ring-[#1F1F23]"
+          >
+            <option value="">-- Selecciona un evento --</option>
+          </select>
+        </section>
+
+        <!-- PASO 2: BÚSQUEDA Y SOLICITUD DE ÍTEMS (SOLO LECTURA + CANTIDAD) -->
+        <section id="step2Section" class="bg-white rounded-[26px] p-5 sm:p-6 shadow-[0_8px_28px_-10px_rgba(31,31,35,0.07)] ring-1 ring-black/5 anim-up transition-opacity duration-300" style="animation-delay: 120ms">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-full bg-[#1F1F23] text-[#FACC15] text-xs font-extrabold flex items-center justify-center">2</span>
+              <div>
+                <h2 class="text-base font-bold">Búsqueda y Solicitud de Ítems</h2>
+                <p class="text-[11px] text-[#7A766E]">Solo lectura del almacén: define únicamente la cantidad a llevar</p>
+              </div>
+            </div>
+
+            <input
+              id="inventorySearch"
+              type="text"
+              placeholder="Buscar tela, parabán, estante, color..."
+              class="px-4 py-2 rounded-full bg-[#F7F4ED] text-xs text-[#1F1F23] ring-1 ring-black/10 outline-none w-full sm:w-64"
+            />
+          </div>
+
+          <div id="inventoryList" class="space-y-2.5 max-h-[430px] overflow-y-auto pr-1 no-scrollbar"></div>
+        </section>
+      </div>
+
+      <!-- COLUMNA DERECHA (5 cols): CARRITO (PASO 3) + CHECKLISTS GUARDADAS (PASO 4) -->
+      <div class="lg:col-span-5 space-y-5">
+
+        <!-- PASO 3: CARRITO DE DESPACHO Y CONFIRMACIÓN -->
+        <section class="bg-white rounded-[26px] p-5 sm:p-6 shadow-[0_8px_28px_-10px_rgba(31,31,35,0.07)] ring-1 ring-black/5 anim-up" style="animation-delay: 180ms">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-full bg-[#FACC15] text-[#1F1F23] text-xs font-extrabold flex items-center justify-center">3</span>
+              <h2 class="text-base font-bold">Pedido del Evento (Carrito)</h2>
+            </div>
+            <span id="cartCountBadge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#F7F4ED]">
+              0 ítems
+            </span>
+          </div>
+
+          <div id="cartItems" class="space-y-2 max-h-60 overflow-y-auto no-scrollbar mb-4"></div>
+
+          <button
+            id="confirmDispatchBtn"
+            disabled
+            class="w-full py-3 rounded-full bg-[#1F1F23] text-white text-xs font-bold uppercase tracking-wider disabled:opacity-40 disabled:cursor-not-allowed hover:scale-[1.01] active:scale-[0.99] transition-all shadow-md"
+          >
+            Aceptar y Descontar del Inventario
+          </button>
+        </section>
+
+        <!-- PASO 4: CHECKLISTS GUARDADAS + TRAZABILIDAD DE USUARIOS -->
+        <section class="bg-white rounded-[26px] p-5 sm:p-6 shadow-[0_8px_28px_-10px_rgba(31,31,35,0.07)] ring-1 ring-black/5 anim-up" style="animation-delay: 240ms">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-bold">Checklists Guardadas</h2>
+            <span id="checklistsCountBadge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#FACC15] text-[#1F1F23]">
+              0
+            </span>
+          </div>
+
+          <div id="checklistsContainer" class="space-y-4 max-h-[540px] overflow-y-auto pr-1 no-scrollbar"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EDITAR ÍTEMS DE CHECKLIST ACTIVA -->
+  <div id="editModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div class="bg-white w-full max-w-lg rounded-[28px] p-6 shadow-2xl space-y-4 max-h-[88vh] overflow-y-auto no-scrollbar">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold">Editar Ítems de Checklist</h3>
+          <p id="editModalSubtitle" class="text-xs text-[#7A766E]"></p>
+        </div>
+        <button id="closeEditModalBtn" class="w-8 h-8 rounded-full bg-[#F7F4ED] font-bold text-xs">✕</button>
+      </div>
+
+      <div id="editCurrentItems" class="space-y-2"></div>
+
+      <div class="pt-3 border-t border-black/10 space-y-2">
+        <div class="text-xs font-bold">Agregar otro artículo del inventario:</div>
+        <div class="flex gap-2">
+          <select id="editAddSelect" class="flex-1 px-3 py-2 rounded-xl bg-[#F7F4ED] text-xs outline-none"></select>
+          <input id="editAddQty" type="number" min="1" value="1" class="w-20 px-3 py-2 rounded-xl bg-[#F7F4ED] text-xs font-bold outline-none" />
+          <button id="editAddBtn" class="px-4 py-2 rounded-xl bg-[#1F1F23] text-white text-xs font-bold">+ Agregar</button>
+        </div>
+      </div>
+
+      <div class="pt-2 flex justify-end">
+        <button id="doneEditModalBtn" class="px-6 py-2.5 rounded-full bg-[#FACC15] text-[#1F1F23] text-xs font-bold">
+          Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const KEYS = {
+        INVENTORY: '3b_inventory',
+        EVENTS: '3b_events',
+        CHECKLISTS: '3b_dispatch_checklists',
+        LOGS: '3b_activity_logs',
+        USER: '3b_user'
+      };
+
+      const API_URL = window.location.pathname.startsWith('/3B')
+        ? '/3B/api/sync.php'
+        : './api/sync.php';
+
+      let inventory = [];
+      let events = [];
+      let checklists = [];
+      let selectedEventId = '';
+      let cart = []; // [{ inventoryId, quantity }]
+      let editingChecklistId = null;
+
+      const operatorInput = document.getElementById('operatorInput');
+      const syncBadge = document.getElementById('syncBadge');
+      const eventSelect = document.getElementById('eventSelect');
+      const selectedEventBadge = document.getElementById('selectedEventBadge');
+      const step2Section = document.getElementById('step2Section');
+      const inventorySearch = document.getElementById('inventorySearch');
+      const inventoryList = document.getElementById('inventoryList');
+      const cartItemsEl = document.getElementById('cartItems');
+      const cartCountBadge = document.getElementById('cartCountBadge');
+      const confirmDispatchBtn = document.getElementById('confirmDispatchBtn');
+      const checklistsContainer = document.getElementById('checklistsContainer');
+      const checklistsCountBadge = document.getElementById('checklistsCountBadge');
+
+      // Inicializar operador
+      try {
+        const u = JSON.parse(localStorage.getItem(KEYS.USER) || 'null');
+        const savedOp = localStorage.getItem('3b_despacho_operator');
+        operatorInput.value = (u && u.name) ? u.name : (savedOp || 'Coordinador Almacén');
+      } catch {
+        operatorInput.value = 'Coordinador Almacén';
+      }
+      operatorInput.addEventListener('input', () => {
+        localStorage.setItem('3b_despacho_operator', operatorInput.value);
+      });
+
+      function getOperator() {
+        return operatorInput.value.trim() || 'Operador Sin Nombre';
+      }
+
+      function nowStamp() {
+        return new Date().toLocaleString('es-VE', {
+          day: '2-digit', month: '2-digit', year: 'numeric',
+          hour: '2-digit', minute: '2-digit'
+        });
+      }
+
+      function readLocal() {
+        try { inventory = JSON.parse(localStorage.getItem(KEYS.INVENTORY) || '[]'); } catch { inventory = []; }
+        try { events = JSON.parse(localStorage.getItem(KEYS.EVENTS) || '[]'); } catch { events = []; }
+        try { checklists = JSON.parse(localStorage.getItem(KEYS.CHECKLISTS) || '[]'); } catch { checklists = []; }
+      }
+
+      async function pushKeys(itemsObj) {
+        for (const [k, v] of Object.entries(itemsObj)) {
+          localStorage.setItem(k, JSON.stringify(v));
+        }
+        try {
+          const res = await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ items: itemsObj })
+          });
+          if (res.ok) {
+            syncBadge.textContent = 'En línea • MySQL';
+            syncBadge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FACC15] text-[#1F1F23]';
+          }
+        } catch {
+          syncBadge.textContent = 'Modo Local';
+        }
+      }
+
+      async function syncFromServer() {
+        try {
+          const res = await fetch(API_URL);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const json = await res.json();
+          if (json && json.ok && json.data) {
+            if (json.data[KEYS.INVENTORY]) localStorage.setItem(KEYS.INVENTORY, JSON.stringify(json.data[KEYS.INVENTORY]));
+            if (json.data[KEYS.EVENTS]) localStorage.setItem(KEYS.EVENTS, JSON.stringify(json.data[KEYS.EVENTS]));
+            if (json.data[KEYS.CHECKLISTS]) localStorage.setItem(KEYS.CHECKLISTS, JSON.stringify(json.data[KEYS.CHECKLISTS]));
+            syncBadge.textContent = 'En línea • MySQL';
+            syncBadge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FACC15] text-[#1F1F23]';
+          }
+        } catch {
+          syncBadge.textContent = 'Caché Local';
+        }
+        readLocal();
+        renderAll();
+      }
+
+      function logActivity(action, details) {
+        try {
+          const logs = JSON.parse(localStorage.getItem(KEYS.LOGS) || '[]');
+          logs.unshift({
+            id: 'LOG-' + Date.now().toString().slice(-5),
+            timestamp: new Date().toISOString(),
+            user: getOperator(),
+            module: 'Despacho Almacén',
+            action,
+            details,
+            severity: 'info'
+          });
+          return logs.slice(0, 100);
+        } catch {
+          return [];
+        }
+      }
+
+      function renderEvents() {
+        const prev = selectedEventId;
+        eventSelect.innerHTML = '<option value="">-- Selecciona un evento --</option>';
+        events.forEach(ev => {
+          const opt = document.createElement('option');
+          opt.value = ev.id;
+          opt.textContent = `${ev.title} (${ev.date}) — ${ev.location || ''}`;
+          eventSelect.appendChild(opt);
+        });
+        eventSelect.value = prev;
+
+        const chosen = events.find(e => e.id === selectedEventId);
+        if (chosen) {
+          selectedEventBadge.textContent = `Evento: ${chosen.date}`;
+          step2Section.classList.remove('opacity-50', 'pointer-events-none');
+        } else {
+          selectedEventBadge.textContent = 'Elige un evento primero';
+          step2Section.classList.add('opacity-50', 'pointer-events-none');
+        }
+      }
+
+      function renderInventory() {
+        const q = inventorySearch.value.trim().toLowerCase();
+        const filtered = inventory.filter(item =>
+          !q ||
+          item.name.toLowerCase().includes(q) ||
+          (item.description || '').toLowerCase().includes(q) ||
+          (item.location || '').toLowerCase().includes(q) ||
+          (item.color || '').toLowerCase().includes(q)
+        );
+
+        if (filtered.length === 0) {
+          inventoryList.innerHTML = '<div class="text-center py-8 text-xs text-[#7A766E]">No hay artículos disponibles con esa búsqueda.</div>';
+          return;
+        }
+
+        inventoryList.innerHTML = filtered.map(item => {
+          const inCart = cart.find(c => c.inventoryId === item.id);
+          const alreadyInCart = inCart ? inCart.quantity : 0;
+          const remaining = Math.max(0, item.quantity - alreadyInCart);
+
+          return `
+            <div class="rounded-2xl p-3.5 bg-[#F7F4ED] ring-1 ring-black/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="min-w-0 space-y-1">
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-bold truncate">${escapeHtml(item.name)}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${remaining > 0 ? 'bg-[#FACC15] text-[#1F1F23]' : 'bg-rose-500/20 text-rose-600'}">
+                    ${remaining} disp.
+                  </span>
+                </div>
+                <p class="text-[11px] text-[#7A766E] line-clamp-1">${escapeHtml(item.description || 'Sin descripción')}</p>
+                <div class="flex flex-wrap gap-1.5 text-[10px] font-semibold">
+                  <span class="px-2 py-0.5 rounded-full bg-white">Estante ${escapeHtml(item.location)}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-white text-[#7A766E]">${escapeHtml(item.color)}</span>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 shrink-0">
+                <input
+                  type="number"
+                  min="1"
+                  max="${remaining}"
+                  value="${remaining > 0 ? 1 : 0}"
+                  id="qty-${item.id}"
+                  ${remaining <= 0 ? 'disabled' : ''}
+                  class="w-16 px-2.5 py-2 rounded-xl bg-white text-xs font-bold text-center ring-1 ring-black/10 outline-none"
+                />
+                <button
+                  onclick="window.__addToCart('${item.id}')"
+                  ${remaining <= 0 ? 'disabled' : ''}
+                  class="px-3.5 py-2 rounded-xl bg-[#1F1F23] text-white text-xs font-bold disabled:opacity-35 hover:opacity-90 transition-all"
+                >
+                  + Agregar
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderCart() {
+        cartCountBadge.textContent = `${cart.length} ítem${cart.length === 1 ? '' : 's'}`;
+        confirmDispatchBtn.disabled = !selectedEventId || cart.length === 0;
+
+        if (cart.length === 0) {
+          cartItemsEl.innerHTML = '<div class="text-center py-6 text-xs text-[#7A766E] bg-[#F7F4ED] rounded-2xl">Agrega artículos desde el paso 2 para armar la checklist.</div>';
+          return;
+        }
+
+        cartItemsEl.innerHTML = cart.map(c => {
+          const item = inventory.find(i => i.id === c.inventoryId);
+          if (!item) return '';
+          return `
+            <div class="rounded-2xl p-3 bg-[#F7F4ED] flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-bold truncate">${escapeHtml(item.name)}</div>
+                <div class="text-[10px] text-[#7A766E]">Estante ${escapeHtml(item.location)} • ${escapeHtml(item.color)}</div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="px-2.5 py-1 rounded-full bg-white text-xs font-extrabold">${c.quantity}</span>
+                <button onclick="window.__removeFromCart('${item.id}')" class="w-7 h-7 rounded-full bg-rose-500/15 text-rose-600 text-xs font-bold">✕</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderChecklists() {
+        checklistsCountBadge.textContent = String(checklists.length);
+        if (checklists.length === 0) {
+          checklistsContainer.innerHTML = '<div class="text-center py-8 text-xs text-[#7A766E] bg-[#F7F4ED] rounded-2xl">Aún no hay checklists generadas.</div>';
+          return;
+        }
+
+        checklistsContainer.innerHTML = checklists.map(cl => {
+          const isReturned = cl.status === 'Returned';
+          const pickedCount = cl.items.filter(i => i.picked).length;
+
+          return `
+            <div class="rounded-2xl p-4 bg-[#F7F4ED] ring-1 ring-black/5 space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-bold">${escapeHtml(cl.eventTitle)}</h3>
+                  <div class="text-[11px] text-[#7A766E]">Fecha evento: ${escapeHtml(cl.eventDate)} • ${pickedCount}/${cl.items.length} retirados</div>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${isReturned ? 'bg-emerald-500/20 text-emerald-700' : 'bg-[#FACC15] text-[#1F1F23]'}">
+                  ${isReturned ? 'Devuelto' : 'En Evento'}
+                </span>
+              </div>
+
+              <!-- Trazabilidad de Usuarios -->
+              <div class="bg-white rounded-xl p-2.5 text-[11px] space-y-1">
+                <div><span class="font-bold">Creador:</span> ${escapeHtml(cl.createdBy)} <span class="text-[#7A766E]">(${escapeHtml(cl.createdAt)})</span></div>
+                ${cl.returnedBy ? `<div><span class="font-bold text-emerald-700">Devolución:</span> ${escapeHtml(cl.returnedBy)} <span class="text-[#7A766E]">(${escapeHtml(cl.returnedAt || '')})</span></div>` : ''}
+              </div>
+
+              <!-- Ítems con Check de Retiro -->
+              <div class="space-y-1.5">
+                ${cl.items.map(it => `
+                  <label class="flex items-start justify-between gap-2 bg-white rounded-xl p-2.5 cursor-pointer">
+                    <div class="flex items-start gap-2 min-w-0">
+                      <input
+                        type="checkbox"
+                        ${it.picked ? 'checked' : ''}
+                        ${isReturned ? 'disabled' : ''}
+                        onchange="window.__togglePick('${cl.id}', '${it.inventoryId}')"
+                        class="mt-0.5 w-4 h-4 accent-[#1F1F23]"
+                      />
+                      <div class="min-w-0">
+                        <div class="text-xs font-bold ${it.picked ? 'line-through opacity-65' : ''}">
+                          ${escapeHtml(it.name)} (×${it.quantity})
+                        </div>
+                        <div class="text-[10px] text-[#7A766E]">
+                          Estante ${escapeHtml(it.location)} • ${escapeHtml(it.color)}
+                        </div>
+                        ${it.pickedBy ? `<div class="text-[10px] text-[#1F1F23] font-semibold mt-0.5">Retirado por: ${escapeHtml(it.pickedBy)} (${escapeHtml(it.pickedAt || '')})</div>` : ''}
+                      </div>
+                    </div>
+                  </label>
+                `).join('')}
+              </div>
+
+              ${!isReturned ? `
+                <div class="flex flex-wrap gap-2 pt-1">
+                  <button
+                    onclick="window.__openEditChecklist('${cl.id}')"
+                    class="flex-1 py-2 px-3 rounded-full bg-white text-[#1F1F23] text-xs font-bold ring-1 ring-black/10 hover:bg-black/5"
+                  >
+                    Editar Ítems
+                  </button>
+                  <button
+                    onclick="window.__returnChecklist('${cl.id}')"
+                    class="flex-1 py-2 px-3 rounded-full bg-[#1F1F23] text-white text-xs font-bold hover:opacity-90"
+                  >
+                    Devolver al Inventario
+                  </button>
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderAll() {
+        renderEvents();
+        renderInventory();
+        renderCart();
+        renderChecklists();
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // Acciones globales
+      window.__addToCart = function (inventoryId) {
+        if (!selectedEventId) {
+          alert('Primero selecciona un evento en el Paso 1.');
+          return;
+        }
+        const item = inventory.find(i => i.id === inventoryId);
+        const input = document.getElementById('qty-' + inventoryId);
+        const qty = Math.max(1, parseInt(input ? input.value : '1', 10) || 1);
+        const existing = cart.find(c => c.inventoryId === inventoryId);
+        const currentInCart = existing ? existing.quantity : 0;
+
+        if (!item || currentInCart + qty > item.quantity) {
+          alert('No hay suficiente stock disponible en almacén.');
+          return;
+        }
+        if (existing) existing.quantity += qty;
+        else cart.push({ inventoryId, quantity: qty });
+
+        renderInventory();
+        renderCart();
+      };
+
+      window.__removeFromCart = function (inventoryId) {
+        cart = cart.filter(c => c.inventoryId !== inventoryId);
+        renderInventory();
+        renderCart();
+      };
+
+      eventSelect.addEventListener('change', () => {
+        selectedEventId = eventSelect.value;
+        cart = [];
+        renderAll();
+      });
+
+      inventorySearch.addEventListener('input', renderInventory);
+
+      // Paso 3: Confirmar ("Aceptar") -> Guardar checklist y descontar stock
+      confirmDispatchBtn.addEventListener('click', async () => {
+        const ev = events.find(e => e.id === selectedEventId);
+        if (!ev || cart.length === 0) return;
+
+        const checklistItems = [];
+        for (const c of cart) {
+          const inv = inventory.find(i => i.id === c.inventoryId);
+          if (!inv || inv.quantity < c.quantity) {
+            alert(`Stock insuficiente para "${inv ? inv.name : c.inventoryId}".`);
+            return;
+          }
+          inv.quantity -= c.quantity;
+          inv.updatedAt = new Date().toISOString().split('T')[0];
+          checklistItems.push({
+            inventoryId: inv.id,
+            name: inv.name,
+            description: inv.description,
+            location: inv.location,
+            color: inv.color,
+            quantity: c.quantity,
+            picked: false
+          });
+        }
+
+        const newChecklist = {
+          id: 'CHK-' + Date.now().toString().slice(-5),
+          eventId: ev.id,
+          eventTitle: ev.title,
+          eventDate: ev.date,
+          items: checklistItems,
+          status: 'Active',
+          createdBy: getOperator(),
+          createdAt: nowStamp()
+        };
+
+        checklists.unshift(newChecklist);
+        cart = [];
+        const logs = logActivity('Checklist Creada', `${newChecklist.eventTitle} (${checklistItems.length} artículos descontados).`);
+        await pushKeys({
+          [KEYS.INVENTORY]: inventory,
+          [KEYS.CHECKLISTS]: checklists,
+          [KEYS.LOGS]: logs
+        });
+        renderAll();
+      });
+
+      // Paso 4a: Marcar retiro físico
+      window.__togglePick = async function (checklistId, inventoryId) {
+        const cl = checklists.find(c => c.id === checklistId);
+        if (!cl || cl.status === 'Returned') return;
+        const item = cl.items.find(i => i.inventoryId === inventoryId);
+        if (!item) return;
+
+        item.picked = !item.picked;
+        if (item.picked) {
+          item.pickedBy = getOperator();
+          item.pickedAt = nowStamp();
+        } else {
+          delete item.pickedBy;
+          delete item.pickedAt;
+        }
+
+        const logs = logActivity('Retiro de Almacén', `${item.name} (${item.picked ? 'Retirado' : 'Desmarcado'}) para ${cl.eventTitle}.`);
+        await pushKeys({ [KEYS.CHECKLISTS]: checklists, [KEYS.LOGS]: logs });
+        renderChecklists();
+      };
+
+      // Paso 4c: Devolución al inventario (desmontaje)
+      window.__returnChecklist = async function (checklistId) {
+        const cl = checklists.find(c => c.id === checklistId);
+        if (!cl || cl.status === 'Returned') return;
+        if (!window.confirm(`¿Confirmar devolución de todos los artículos de "${cl.eventTitle}" al Inventario Principal?`)) return;
+
+        for (const it of cl.items) {
+          const inv = inventory.find(i => i.id === it.inventoryId);
+          if (inv) {
+            inv.quantity += it.quantity;
+            inv.updatedAt = new Date().toISOString().split('T')[0];
+          }
+        }
+        cl.status = 'Returned';
+        cl.returnedBy = getOperator();
+        cl.returnedAt = nowStamp();
+
+        const logs = logActivity('Devolución Desmontaje', `Reingresó material de "${cl.eventTitle}" al inventario.`);
+        await pushKeys({
+          [KEYS.INVENTORY]: inventory,
+          [KEYS.CHECKLISTS]: checklists,
+          [KEYS.LOGS]: logs
+        });
+        renderAll();
+      };
+
+      // Paso 4b: Editar ítems de la checklist antes de cerrarla
+      const editModal = document.getElementById('editModal');
+      const editModalSubtitle = document.getElementById('editModalSubtitle');
+      const editCurrentItems = document.getElementById('editCurrentItems');
+      const editAddSelect = document.getElementById('editAddSelect');
+      const editAddQty = document.getElementById('editAddQty');
+      const editAddBtn = document.getElementById('editAddBtn');
+
+      function renderEditModal() {
+        const cl = checklists.find(c => c.id === editingChecklistId);
+        if (!cl) return;
+        editModalSubtitle.textContent = cl.eventTitle;
+
+        editCurrentItems.innerHTML = cl.items.map(it => `
+          <div class="rounded-2xl p-3 bg-[#F7F4ED] flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs font-bold truncate">${escapeHtml(it.name)}</div>
+              <div class="text-[10px] text-[#7A766E]">Estante ${escapeHtml(it.location)} • ${escapeHtml(it.color)}</div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <input
+                type="number"
+                min="1"
+                value="${it.quantity}"
+                onchange="window.__adjustChecklistQty('${cl.id}', '${it.inventoryId}', this.value)"
+                class="w-16 px-2 py-1 rounded-xl bg-white text-xs font-bold text-center ring-1 ring-black/10"
+              />
+              <button onclick="window.__removeChecklistItem('${cl.id}', '${it.inventoryId}')" class="w-7 h-7 rounded-full bg-rose-500/15 text-rose-600 text-xs font-bold">✕</button>
+            </div>
+          </div>
+        `).join('');
+
+        editAddSelect.innerHTML = inventory
+          .filter(i => i.quantity > 0)
+          .map(i => `<option value="${i.id}">${escapeHtml(i.name)} (${i.quantity} disp.)</option>`)
+          .join('');
+      }
+
+      window.__openEditChecklist = function (checklistId) {
+        editingChecklistId = checklistId;
+        renderEditModal();
+        editModal.classList.remove('hidden');
+        editModal.classList.add('flex');
+      };
+
+      window.__adjustChecklistQty = async function (checklistId, inventoryId, rawVal) {
+        const cl = checklists.find(c => c.id === checklistId);
+        const item = cl && cl.items.find(i => i.inventoryId === inventoryId);
+        const inv = inventory.find(i => i.id === inventoryId);
+        if (!cl || !item || !inv) return;
+
+        const newQty = Math.max(1, parseInt(rawVal, 10) || 1);
+        const delta = newQty - item.quantity;
+        if (delta > inv.quantity) {
+          alert(`Solo hay ${inv.quantity} unidades adicionales disponibles en almacén.`);
+          renderEditModal();
+          return;
+        }
+        inv.quantity -= delta;
+        item.quantity = newQty;
+        await pushKeys({ [KEYS.INVENTORY]: inventory, [KEYS.CHECKLISTS]: checklists });
+        renderAll();
+        renderEditModal();
+      };
+
+      window.__removeChecklistItem = async function (checklistId, inventoryId) {
+        const cl = checklists.find(c => c.id === checklistId);
+        const item = cl && cl.items.find(i => i.inventoryId === inventoryId);
+        if (!cl || !item) return;
+
+        const inv = inventory.find(i => i.id === inventoryId);
+        if (inv) inv.quantity += item.quantity;
+        cl.items = cl.items.filter(i => i.inventoryId !== inventoryId);
+
+        await pushKeys({ [KEYS.INVENTORY]: inventory, [KEYS.CHECKLISTS]: checklists });
+        renderAll();
+        renderEditModal();
+      };
+
+      editAddBtn.addEventListener('click', async () => {
+        const cl = checklists.find(c => c.id === editingChecklistId);
+        const invId = editAddSelect.value;
+        const qty = Math.max(1, parseInt(editAddQty.value, 10) || 1);
+        const inv = inventory.find(i => i.id === invId);
+        if (!cl || !inv || inv.quantity < qty) {
+          alert('Stock insuficiente para agregar esa cantidad.');
+          return;
+        }
+
+        inv.quantity -= qty;
+        const existing = cl.items.find(i => i.inventoryId === invId);
+        if (existing) existing.quantity += qty;
+        else {
+          cl.items.push({
+            inventoryId: inv.id,
+            name: inv.name,
+            description: inv.description,
+            location: inv.location,
+            color: inv.color,
+            quantity: qty,
+            picked: false
+          });
+        }
+        await pushKeys({ [KEYS.INVENTORY]: inventory, [KEYS.CHECKLISTS]: checklists });
+        renderAll();
+        renderEditModal();
+      });
+
+      function closeEditModal() {
+        editModal.classList.add('hidden');
+        editModal.classList.remove('flex');
+        editingChecklistId = null;
+      }
+      document.getElementById('closeEditModalBtn').addEventListener('click', closeEditModal);
+      document.getElementById('doneEditModalBtn').addEventListener('click', closeEditModal);
+
+      // Sincronización en tiempo real entre pestañas y servidor
+      window.addEventListener('storage', (e) => {
+        if (e.key === KEYS.INVENTORY || e.key === KEYS.EVENTS || e.key === KEYS.CHECKLISTS) {
+          readLocal();
+          renderAll();
+        }
+      });
+
+      readLocal();
+      renderAll();
+      void syncFromServer();
+      setInterval(() => {
+        if (!editingChecklistId) void syncFromServer();
+      }, 6000);
+    })();
+  </script>
+</body>
+</html>

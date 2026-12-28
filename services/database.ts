@@ -1,4 +1,4 @@
-﻿import { Client, Quotation, EventItem, Invoice, PaymentItem, Employee, TeamMember, SystemUser, ActivityLog, LandingConfig, LandingQuoteRequest } from '../types';
+﻿import { Client, Quotation, EventItem, Invoice, PaymentItem, Employee, TeamMember, SystemUser, ActivityLog, LandingConfig, LandingQuoteRequest, InventoryItem, DispatchChecklist } from '../types';
 
 // Claves de almacenamiento
 const STORAGE_KEYS = {
@@ -13,6 +13,8 @@ const STORAGE_KEYS = {
   ACTIVITY_LOGS: '3b_activity_logs',
   LANDING_CONFIG: '3b_landing_config',
   LANDING_QUOTES: '3b_landing_quotes',
+  INVENTORY: '3b_inventory',
+  DISPATCH_CHECKLISTS: '3b_dispatch_checklists',
   INITIALIZED: '3b_db_initialized_v2'
 };
 
@@ -1562,4 +1564,131 @@ export const deleteLandingQuote = (id: string) => {
     );
   }
   notifyChange();
+};
+
+// =============================================================================
+// REPOSITORIO: INVENTARIO PRINCIPAL Y CHECKLISTS DE DESPACHO
+// =============================================================================
+const SEED_INVENTORY: InventoryItem[] = [
+  {
+    id: 'INV-001',
+    name: 'Tela Chiffon Imperial',
+    description: 'Cortinaje de tela chiffon fluida de 6 metros para techos y arcos.',
+    quantity: 45,
+    location: 'A-12',
+    color: 'Blanco Marfil',
+    createdAt: '2026-10-01',
+    updatedAt: '2026-10-01',
+  },
+  {
+    id: 'INV-002',
+    name: 'Parabán Metálico Arco Romano',
+    description: 'Estructura modular de hierro forjado de 2.40m de altura para backing.',
+    quantity: 8,
+    location: 'B-04',
+    color: 'Dorado Champagne',
+    createdAt: '2026-10-01',
+    updatedAt: '2026-10-01',
+  },
+  {
+    id: 'INV-003',
+    name: 'Juego de Cubiertos Royal',
+    description: 'Set de 4 piezas en acero inoxidable pulido espejo (tenedor, cuchillo, cuchara, postre).',
+    quantity: 320,
+    location: 'C-01',
+    color: 'Oro Mate',
+    createdAt: '2026-10-02',
+    updatedAt: '2026-10-02',
+  },
+  {
+    id: 'INV-004',
+    name: 'Silla Tiffany Cristal',
+    description: 'Silla acrílica transparente de alta resistencia para banquetes de gala.',
+    quantity: 250,
+    location: 'D-08',
+    color: 'Transparente',
+    createdAt: '2026-10-03',
+    updatedAt: '2026-10-03',
+  },
+  {
+    id: 'INV-005',
+    name: 'Candelabro Imperial 5 Brazos',
+    description: 'Candelabro de cristal tallado de 85cm con base pesada para mesa imperial.',
+    quantity: 24,
+    location: 'E-03',
+    color: 'Cristal / Plata',
+    createdAt: '2026-10-04',
+    updatedAt: '2026-10-04',
+  },
+];
+
+export const getInventoryItems = (): InventoryItem[] => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.INVENTORY);
+    if (!raw) {
+      saveStorageItem(STORAGE_KEYS.INVENTORY, JSON.stringify(SEED_INVENTORY));
+      return SEED_INVENTORY;
+    }
+    return JSON.parse(raw);
+  } catch {
+    return SEED_INVENTORY;
+  }
+};
+
+export const saveInventoryItem = (
+  item: Omit<InventoryItem, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }
+): InventoryItem => {
+  const items = getInventoryItems();
+  const today = new Date().toISOString().split('T')[0];
+  const existing = item.id ? items.find((i) => i.id === item.id) : undefined;
+
+  const saved: InventoryItem = {
+    id: existing ? existing.id : `INV-${Date.now().toString().slice(-4)}`,
+    name: item.name.trim(),
+    description: item.description.trim(),
+    quantity: Math.max(0, Math.floor(Number(item.quantity) || 0)),
+    location: item.location.trim(),
+    color: item.color.trim(),
+    createdAt: existing ? existing.createdAt : today,
+    updatedAt: today,
+  };
+
+  const updated = existing
+    ? items.map((i) => (i.id === saved.id ? saved : i))
+    : [saved, ...items];
+
+  saveStorageItem(STORAGE_KEYS.INVENTORY, JSON.stringify(updated));
+  addActivityLog(
+    'Inventario',
+    existing ? 'Artículo Actualizado' : 'Artículo Registrado',
+    `${saved.name} (${saved.quantity} und. • Estante ${saved.location} • ${saved.color}).`,
+    'success'
+  );
+  notifyChange();
+  return saved;
+};
+
+export const deleteInventoryItem = (id: string) => {
+  const items = getInventoryItems();
+  const target = items.find((i) => i.id === id);
+  const updated = items.filter((i) => i.id !== id);
+  saveStorageItem(STORAGE_KEYS.INVENTORY, JSON.stringify(updated));
+  if (target) {
+    addActivityLog(
+      'Inventario',
+      'Artículo Eliminado',
+      `Se eliminó "${target.name}" del almacén.`,
+      'warning'
+    );
+  }
+  notifyChange();
+};
+
+export const getDispatchChecklists = (): DispatchChecklist[] => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.DISPATCH_CHECKLISTS);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
 };

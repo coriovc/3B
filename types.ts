@@ -171,3 +171,39 @@ export interface LandingQuoteRequest {
   status: 'Pendiente' | 'Contactado' | 'Cotizado' | 'Archivado';
   createdAt: string;
 }
+
+export interface InventoryItem {
+  id: string;
+  name: string;
+  description: string;
+  quantity: number;
+  location: string;
+  color: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DispatchChecklistItem {
+  inventoryId: string;
+  name: string;
+  description: string;
+  location: string;
+  color: string;
+  quantity: number;
+  picked: boolean;
+  pickedBy?: string;
+  pickedAt?: string;
+}
+
+export interface DispatchChecklist {
+  id: string;
+  eventId: string;
+  eventTitle: string;
+  eventDate: string;
+  items: DispatchChecklistItem[];
+  status: 'Active' | 'Returned';
+  createdBy: string;
+  createdAt: string;
+  returnedBy?: string;
+  returnedAt?: string;
+}

@@ -15,6 +15,7 @@ import { ClientModal } from '../components/ClientModal';
 import { CreateClient } from '../components/CreateClient';
 import { SettingsView } from '../components/SettingsView';
 import { LandingQuotesView } from '../components/LandingQuotesView';
+import { InventoryView } from '../components/InventoryView';
 import { InvoicePDFPreviewModal } from '../components/InvoicePDFPreviewModal';
 import { EventDetailModal } from '../components/EventDetailModal';
 import { ThemeToggle } from '../components/ThemeToggle';
@@ -2668,6 +2669,7 @@ const Dashboard: React.FC = () => {
             <Route path="/events/new" element={<CreateEvent />} />
             <Route path="/events/edit/:id" element={<CreateEvent />} />
             <Route path="/calendar" element={<MasterCalendar />} />
+            <Route path="/inventario" element={<InventoryView />} />
             <Route path="/ajustes" element={<SettingsView />} />
             <Route path="*" element={<PlaceholderPage title="Módulo Operativo" />} />
           </Routes>
