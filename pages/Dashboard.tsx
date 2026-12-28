@@ -1420,227 +1420,317 @@ const QuotationsView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 animate-fade-in-up">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div className="space-y-5 font-sans">
+      {/* Encabezado uniforme */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 staff-fade-up">
         <div>
-          <LuxuryHeading className="!text-3xl">Gestión de Cotizaciones</LuxuryHeading>
-          <p className="text-slate-500 text-sm mt-1">Propuestas comerciales y presupuestos de decoración</p>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1F1F23]">
+            Gestión de Cotizaciones
+          </h1>
+          <p className="text-xs sm:text-sm mt-1 text-[#7A766E]">
+            Propuestas comerciales y presupuestos de decoración
+          </p>
         </div>
-        <GoldButton onClick={() => navigate('/dashboard/quotations/new')} className="flex items-center gap-2">
-          <Icons.Plus size={18} /> Nueva Cotización
-        </GoldButton>
+        <button
+          onClick={() => navigate('/dashboard/quotations/new')}
+          className="px-5 py-2.5 rounded-full bg-[#1F1F23] text-white text-xs font-bold flex items-center gap-2 transition-all hover:scale-[1.03] shadow-md"
+        >
+          <Icons.Plus size={16} />
+          <span>Nueva Cotización</span>
+        </button>
       </div>
 
-      {/* Barra de búsqueda y selector de cantidad por página */}
-      <GlassCard className="!p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <div className="relative flex-1">
-          <MaterialIcon name="Search" size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Buscar cotización por folio, cliente, correo o evento..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-input text-xs outline-none"
-          />
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <span className="text-[11px] text-slate-400 uppercase font-bold tracking-wider">Mostrar:</span>
-          <div className="w-28">
-            <LuxurySelect
-              value={String(pageSize)}
-              onChange={(val) => setPageSize(Number(val))}
-              className="!py-2 text-xs"
-              options={[
-                { value: '5', label: '5 filas' },
-                { value: '10', label: '10 filas' },
-                { value: '15', label: '15 filas' },
-                { value: '20', label: '20 filas' },
-                { value: '50', label: '50 filas' }
-              ]}
+      {/* Lista compacta a ancho completo */}
+      <div className="bg-white rounded-[26px] p-4 sm:p-5 ring-1 ring-black/[0.05] shadow-[0_8px_28px_-10px_rgba(31,31,35,0.07)] space-y-4 staff-fade-up">
+        {/* Buscador y filas */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <div className="relative flex-1 max-w-md">
+            <Icons.Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Buscar por folio, cliente o evento..."
+              className="w-full pl-10 pr-4 py-2 rounded-full bg-[#F7F4ED] text-xs text-[#1F1F23] placeholder-[#8E8A80] outline-none ring-1 ring-black/[0.05]"
             />
           </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="text-[11px] text-[#7A766E] font-semibold">Mostrar:</span>
+            <select
+              value={pageSize}
+              onChange={(e) => setPageSize(Number(e.target.value))}
+              className="px-3 py-1.5 rounded-full bg-[#F7F4ED] text-xs font-bold text-[#1F1F23] outline-none ring-1 ring-black/[0.05]"
+            >
+              {[5, 10, 15, 20, 50].map((n) => (
+                <option key={n} value={n}>{n} filas</option>
+              ))}
+            </select>
+          </div>
         </div>
-      </GlassCard>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-4">
-          <GlassCard className="overflow-x-auto no-scrollbar">
-            <table className="w-full text-left">
-              <thead>
-                <tr className="border-b border-gold/10 text-slate-500 text-xs uppercase tracking-widest">
-                  <th className="pb-4 font-medium">Folio</th>
-                  <th className="pb-4 font-medium">Cliente</th>
-                  <th className="pb-4 font-medium">Evento</th>
-                  <th className="pb-4 font-medium text-right">Monto</th>
-                  <th className="pb-4 font-medium text-center">Estado</th>
-                  <th className="pb-4 font-medium text-right">Acciones</th>
+        {/* Tabla compacta */}
+        <div className="overflow-x-auto no-scrollbar">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-black/[0.06] text-[#7A766E] text-[10px] uppercase tracking-wider">
+                <th className="py-2.5 px-2 font-bold">Folio</th>
+                <th className="py-2.5 px-2 font-bold">Cliente</th>
+                <th className="py-2.5 px-2 font-bold">Evento</th>
+                <th className="py-2.5 px-2 font-bold text-center">Ítems</th>
+                <th className="py-2.5 px-2 font-bold text-center">Estado</th>
+                <th className="py-2.5 px-2 font-bold text-right">Total</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-black/[0.04]">
+              {paginatedQuotations.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-10 text-center text-xs text-[#7A766E]">
+                    No se encontraron cotizaciones con ese criterio.
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5">
-                {paginatedQuotations.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="py-10 text-center text-xs text-slate-500">
-                      No se encontraron cotizaciones con ese criterio.
-                    </td>
-                  </tr>
-                ) : (
-                  paginatedQuotations.map((q) => (
+              ) : (
+                paginatedQuotations.map((q) => {
+                  const isSel = selectedQuote?.id === q.id;
+                  const stPill =
+                    q.status === 'Approved'
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : q.status === 'Sent'
+                        ? 'bg-amber-100 text-amber-800'
+                        : 'bg-gray-100 text-gray-700';
+                  const stText =
+                    q.status === 'Approved'
+                      ? 'Aprobada'
+                      : q.status === 'Sent'
+                        ? 'Enviada'
+                        : q.status === 'Cancelled'
+                          ? 'Cancelada'
+                          : 'Borrador';
+
+                  return (
                     <tr
                       key={q.id}
                       onClick={() => setSelectedQuote(q)}
-                      className={`group cursor-pointer hover:bg-white/5 transition-soft ${selectedQuote?.id === q.id ? 'bg-white/5' : ''}`}
+                      className={`cursor-pointer transition-colors ${
+                        isSel ? 'bg-[#F7F4ED]' : 'hover:bg-[#FAFAFA]'
+                      }`}
                     >
-                      <td className="py-4 font-bold text-gold text-sm">{q.id}</td>
-                      <td className="py-4">
-                        <div className="font-semibold text-white">{q.clientName}</div>
-                        <div className="text-[10px] text-slate-500">{q.clientEmail}</div>
+                      <td className="py-3 px-2 font-extrabold text-xs text-[#1F1F23]">#{q.id}</td>
+                      <td className="py-3 px-2">
+                        <div className="text-xs font-bold text-[#1F1F23]">{q.clientName}</div>
+                        <div className="text-[10px] text-[#7A766E]">{q.clientEmail}</div>
                       </td>
-                      <td className="py-4 text-slate-400 text-xs">
-                        <div className="font-medium text-slate-300">{q.eventType}</div>
-                        <div>{q.eventDate || 'Por definir'}</div>
+                      <td className="py-3 px-2">
+                        <div className="text-xs font-semibold text-[#1F1F23]">{q.eventType}</div>
+                        <div className="text-[10px] text-[#7A766E]">{q.eventDate || 'Por definir'}</div>
                       </td>
-                      <td className="py-4 text-right font-bold text-sm text-gold">{formatCurrency(q.total)}</td>
-                      <td className="py-4 text-center"><Badge status={q.status} /></td>
-                      <td className="py-4 text-right" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex justify-end gap-1">
-                          <button onClick={() => setSelectedQuote(q)} title="Ver detalle" className="p-1.5 hover:bg-gold/20 text-gold rounded-lg transition-soft">
-                            <MaterialIcon name="visibility" size={16} />
-                          </button>
-                          <button onClick={() => navigate(`/dashboard/quotations/edit/${q.id}`)} title="Editar" className="p-1.5 hover:bg-white/10 text-slate-400 rounded-lg transition-soft">
-                            <MaterialIcon name="edit" size={16} />
-                          </button>
-                          {q.status !== 'Approved' ? (
-                            <button onClick={() => handleApprove(q)} title="Aprobar cotización" className="p-1.5 hover:bg-green-500/20 text-green-400 rounded-lg transition-soft">
-                              <MaterialIcon name="check_circle" size={16} />
-                            </button>
-                          ) : (
-                            <button onClick={() => handleDisapprove(q)} title="Desaprobar cotización" className="p-1.5 hover:bg-amber-500/20 text-amber-400 rounded-lg transition-soft">
-                              <MaterialIcon name="unpublished" size={16} />
-                            </button>
-                          )}
-                          <button onClick={() => handleDeleteQuote(q)} title="Eliminar cotización" className="p-1.5 hover:bg-red-500/20 text-red-400 rounded-lg transition-soft">
-                            <MaterialIcon name="delete" size={16} />
-                          </button>
-                        </div>
+                      <td className="py-3 px-2 text-center text-xs font-semibold text-[#7A766E]">
+                        {q.items.length}
+                      </td>
+                      <td className="py-3 px-2 text-center">
+                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${stPill}`}>
+                          {stText}
+                        </span>
+                      </td>
+                      <td className="py-3 px-2 text-right font-extrabold text-xs text-[#1F1F23]">
+                        {formatCurrency(q.total)}
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
 
-            {/* Controles de paginación */}
-            {filteredQuotations.length > 0 && (
-              <div className="mt-4 pt-4 border-t border-gold/10 flex items-center justify-between text-xs text-slate-400">
-                <span>
-                  Mostrando {paginatedQuotations.length} de {filteredQuotations.length} cotizaciones
-                </span>
+        {/* Paginación */}
+        {filteredQuotations.length > 0 && (
+          <div className="pt-3 border-t border-black/[0.06] flex items-center justify-between text-xs text-[#7A766E]">
+            <span>
+              Mostrando {paginatedQuotations.length} de {filteredQuotations.length}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                className="px-3 py-1 rounded-full bg-[#F7F4ED] font-semibold text-[#1F1F23] disabled:opacity-40"
+              >
+                Anterior
+              </button>
+              <span className="font-bold text-[#1F1F23]">
+                {safePage} / {totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                className="px-3 py-1 rounded-full bg-[#F7F4ED] font-semibold text-[#1F1F23] disabled:opacity-40"
+              >
+                Siguiente
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* PANEL FLOTANTE SOBREPUESTO AL LADO DERECHO CON TODAS LAS ACCIONES */}
+      {selectedQuote && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end p-3 sm:p-5 bg-black/30 backdrop-blur-[2px]"
+          onClick={() => setSelectedQuote(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bg-white text-[#1F1F23] rounded-[28px] p-6 shadow-2xl ring-1 ring-black/[0.06] flex flex-col justify-between gap-4 overflow-y-auto no-scrollbar staff-pop-in"
+          >
+            <div className="space-y-4">
+              {/* Cabecera del panel */}
+              <div className="flex items-center justify-between pb-3 border-b border-black/[0.06]">
+                <div>
+                  <span className="text-[11px] font-bold text-[#7A766E] uppercase">Folio</span>
+                  <h3 className="text-lg font-extrabold text-[#1F1F23]">#{selectedQuote.id}</h3>
+                </div>
                 <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={safePage <= 1}
-                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                    className="px-3 py-1.5 rounded-lg border border-gold/20 disabled:opacity-40 hover:bg-gold/10 text-gold transition-colors"
+                  <span
+                    className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
+                      selectedQuote.status === 'Approved'
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : 'bg-amber-100 text-amber-800'
+                    }`}
                   >
-                    Anterior
-                  </button>
-                  <span className="font-mono text-white">
-                    {safePage} / {totalPages}
+                    {selectedQuote.status === 'Approved' ? 'Aprobada' : 'Pendiente'}
                   </span>
                   <button
-                    type="button"
-                    disabled={safePage >= totalPages}
-                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                    className="px-3 py-1.5 rounded-lg border border-gold/20 disabled:opacity-40 hover:bg-gold/10 text-gold transition-colors"
+                    onClick={() => setSelectedQuote(null)}
+                    className="w-8 h-8 rounded-full bg-[#F7F4ED] hover:bg-gray-200 flex items-center justify-center text-[#1F1F23]"
                   >
-                    Siguiente
+                    <Icons.X size={15} />
                   </button>
                 </div>
               </div>
-            )}
-          </GlassCard>
-        </div>
 
-        {/* Panel lateral detalle de cotización */}
-        <div className="lg:col-span-1">
-          {selectedQuote ? (
-            <div className="animate-fade-in-up">
-              <GlassCard className="sticky top-4 border-gold/30 shadow-2xl space-y-6">
-                <div className="flex justify-between items-start">
-                  <div>
-                    <h3 className="text-xl font-bold luxury-font text-gold">{selectedQuote.id}</h3>
-                    <p className="text-xs text-slate-400 uppercase tracking-widest">{selectedQuote.eventType}</p>
-                  </div>
-                  <button onClick={() => setSelectedQuote(null)} className="p-2 hover:bg-white/5 rounded-lg text-slate-400 transition-soft">
-                    <MaterialIcon name="close" size={20} />
-                  </button>
+              {/* Cliente & Evento */}
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div>
+                  <div className="text-[10px] font-bold uppercase text-[#7A766E]">Para</div>
+                  <div className="font-extrabold text-sm text-[#1F1F23] mt-0.5">{selectedQuote.clientName}</div>
+                  <div className="text-[#7A766E] truncate">{selectedQuote.clientEmail}</div>
+                  {selectedQuote.clientPhone && <div className="text-[#7A766E]">{selectedQuote.clientPhone}</div>}
                 </div>
-                <div className="space-y-4 text-sm">
-                  <div className="p-3 bg-white/5 rounded-xl border border-gold/[0.08]">
-                    <p className="text-[10px] text-slate-500 uppercase font-bold mb-1">Cliente</p>
-                    <p className="font-semibold text-white">{selectedQuote.clientName}</p>
-                    <p className="text-slate-400 text-xs">{selectedQuote.clientEmail}</p>
-                    {selectedQuote.clientPhone && (
-                      <p className="text-slate-400 text-xs mt-0.5">{selectedQuote.clientPhone}</p>
-                    )}
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-[10px] text-slate-500 uppercase font-bold">Conceptos ({selectedQuote.items.length})</p>
-                    {selectedQuote.items.map((it, idx) => (
-                      <div key={idx} className="flex justify-between text-xs py-1 border-b border-gold/[0.08]">
-                        <span className="text-slate-300 truncate max-w-[180px]">{it.quantity}x {it.description}</span>
-                        <span className="text-gold font-mono">{formatCurrency(it.quantity * it.unitPrice)}</span>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="pt-2 flex flex-col items-end gap-1">
-                    <div className="text-[10px] text-slate-500 uppercase">Total Estimado</div>
-                    <div className="text-2xl font-bold text-gold">{formatCurrency(selectedQuote.total)}</div>
-                  </div>
-                  <div className="pt-4 space-y-2">
-                    <div className="grid grid-cols-2 gap-2">
-                      <GoldButton variant="outline" onClick={() => setPreviewPdfQuote(selectedQuote)} className="text-xs !py-2.5 flex items-center justify-center gap-1.5">
-                        <MaterialIcon name="visibility" size={14} />
-                        <span>Ver PDF</span>
-                      </GoldButton>
-                      <GoldButton variant="outline" onClick={() => setPreviewPdfQuote(selectedQuote)} className="text-xs !py-2.5 flex items-center justify-center gap-1.5">
-                        <MaterialIcon name="cloud_download" size={14} />
-                        <span>Descargar</span>
-                      </GoldButton>
+                <div className="text-right">
+                  <div className="text-[10px] font-bold uppercase text-[#7A766E]">Evento</div>
+                  <div className="font-extrabold text-sm text-[#1F1F23] mt-0.5">{selectedQuote.eventType}</div>
+                  <div className="text-[#7A766E]">{selectedQuote.eventDate || 'Por definir'}</div>
+                </div>
+              </div>
+
+              {/* Lista de Conceptos */}
+              <div className="rounded-2xl bg-[#F7F4ED] p-4 space-y-2.5">
+                <div className="flex justify-between text-[10px] font-bold uppercase text-[#7A766E] pb-1 border-b border-black/[0.06]">
+                  <span>Concepto</span>
+                  <span>Importe</span>
+                </div>
+                <div className="space-y-2 max-h-44 overflow-y-auto no-scrollbar">
+                  {selectedQuote.items.map((it, idx) => (
+                    <div key={idx} className="flex justify-between items-center text-xs">
+                      <span className="text-[#1F1F23] font-medium pr-2">
+                        {it.quantity}× {it.description}
+                      </span>
+                      <span className="font-bold text-[#1F1F23] shrink-0">
+                        {formatCurrency(it.quantity * it.unitPrice)}
+                      </span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => handleSendToClient(selectedQuote)}
-                      className="w-full py-2.5 px-4 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-lg shadow-emerald-600/20"
-                    >
-                      <MaterialIcon name="send" size={15} />
-                      <span>Enviar al Cliente</span>
-                    </button>
-                    {selectedQuote.status !== 'Approved' ? (
-                      <GoldButton onClick={() => handleApprove(selectedQuote)} className="w-full text-xs !py-2.5">
-                        Aprobar Cotización
-                      </GoldButton>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => handleDisapprove(selectedQuote)}
-                        className="w-full py-2.5 px-4 rounded-full border border-amber-400/40 text-amber-300 hover:bg-amber-500/10 text-xs font-bold uppercase tracking-wider transition-all"
-                      >
-                        Desaprobar Cotización
-                      </button>
-                    )}
-                  </div>
+                  ))}
                 </div>
-              </GlassCard>
+              </div>
+
+              {selectedQuote.notes && (
+                <div className="rounded-2xl border border-black/[0.08] p-3 text-xs text-[#4B5563]">
+                  <span className="font-bold text-[#1F1F23]">Nota: </span>
+                  {selectedQuote.notes}
+                </div>
+              )}
+
+              {/* Totales */}
+              <div className="space-y-1 text-xs pt-1 border-t border-black/[0.06]">
+                <div className="flex justify-between text-[#7A766E]">
+                  <span>Subtotal</span>
+                  <span>{formatCurrency(selectedQuote.total / 1.16)}</span>
+                </div>
+                <div className="flex justify-between text-[#7A766E]">
+                  <span>IVA (16%)</span>
+                  <span>{formatCurrency(selectedQuote.total - selectedQuote.total / 1.16)}</span>
+                </div>
+                <div className="flex justify-between text-base font-extrabold text-[#1F1F23] pt-1">
+                  <span>Total</span>
+                  <span>{formatCurrency(selectedQuote.total)}</span>
+                </div>
+              </div>
             </div>
-          ) : ( 
-            <div className="h-64 flex flex-col items-center justify-center text-center opacity-25 border-2 border-dashed border-gold/10 rounded-2xl animate-smooth-scale">
-              <MaterialIcon name="description" size={48} className="mb-4" />
-              <p className="text-sm px-10">Selecciona una cotización para ver los conceptos, PDF y envío</p>
-            </div> 
-          )}
+
+            {/* Todas las acciones dentro del panel */}
+            <div className="space-y-2 pt-3 border-t border-black/[0.06]">
+              {selectedQuote.status !== 'Approved' ? (
+                <button
+                  type="button"
+                  onClick={() => handleApprove(selectedQuote)}
+                  className="w-full py-2.5 px-4 rounded-2xl bg-[#1F1F23] text-white text-xs font-bold flex items-center justify-center gap-2 hover:opacity-90"
+                >
+                  <Icons.CheckCircle2 size={15} />
+                  <span>Aprobar Cotización</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => handleDisapprove(selectedQuote)}
+                  className="w-full py-2.5 px-4 rounded-2xl bg-amber-100 text-amber-800 text-xs font-bold flex items-center justify-center gap-2 hover:bg-amber-200"
+                >
+                  <Icons.RotateCcw size={14} />
+                  <span>Desaprobar Cotización</span>
+                </button>
+              )}
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPreviewPdfQuote(selectedQuote)}
+                  className="py-2.5 px-3 rounded-2xl bg-[#F7F4ED] hover:bg-gray-200 text-xs font-bold text-[#1F1F23] flex items-center justify-center gap-1.5"
+                >
+                  <Icons.FileText size={14} />
+                  <span>Ver / PDF</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSendToClient(selectedQuote)}
+                  className="py-2.5 px-3 rounded-2xl bg-emerald-100 hover:bg-emerald-200 text-xs font-bold text-emerald-800 flex items-center justify-center gap-1.5"
+                >
+                  <Icons.Send size={14} />
+                  <span>Enviar</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => navigate(`/dashboard/quotations/edit/${selectedQuote.id}`)}
+                  className="py-2 px-3 rounded-2xl bg-[#F7F4ED] hover:bg-gray-200 text-xs font-semibold text-[#1F1F23] flex items-center justify-center gap-1.5"
+                >
+                  <Icons.Pencil size={13} />
+                  <span>Editar</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteQuote(selectedQuote)}
+                  className="py-2 px-3 rounded-2xl bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-600 flex items-center justify-center gap-1.5"
+                >
+                  <Icons.Trash2 size={13} />
+                  <span>Eliminar</span>
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
+      )}
 
       <InvoicePDFPreviewModal
         data={previewPdfQuote}
