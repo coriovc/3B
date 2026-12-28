@@ -1,4 +1,4 @@
-import { Client, Quotation, EventItem, Invoice, PaymentItem, Employee, TeamMember, SystemUser, ActivityLog, LandingConfig, LandingQuoteRequest } from '../types';
+﻿import { Client, Quotation, EventItem, Invoice, PaymentItem, Employee, TeamMember, SystemUser, ActivityLog, LandingConfig, LandingQuoteRequest } from '../types';
 
 // Claves de almacenamiento
 const STORAGE_KEYS = {
@@ -21,6 +21,109 @@ export const DB_CHANGE_EVENT = '3b_database_updated';
 const notifyChange = () => {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(DB_CHANGE_EVENT));
+  }
+};
+
+// --- SINCRONIZACIÓN CON API PHP + MYSQL ---
+const getApiEndpoint = (): string => {
+  const customUrl = (import.meta as unknown as { env?: Record<string, string> })?.env?.VITE_API_URL;
+  if (customUrl) return customUrl;
+  if (typeof window !== 'undefined' && window.location.pathname.startsWith('/3B')) {
+    return '/3B/api/sync.php';
+  }
+  return './api/sync.php';
+};
+
+let pendingSyncBatch: Record<string, unknown> = {};
+let syncTimer: ReturnType<typeof setTimeout> | null = null;
+let isSyncingFromRemote = false;
+
+const flushRemoteSync = async () => {
+  const batch = pendingSyncBatch;
+  pendingSyncBatch = {};
+  syncTimer = null;
+
+  if (Object.keys(batch).length === 0 || typeof window === 'undefined') return;
+
+  try {
+    await fetch(getApiEndpoint(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items: batch }),
+    });
+  } catch (err) {
+    console.warn('No se pudo sincronizar con MySQL (modo offline local activo):', err);
+  }
+};
+
+const queueRemoteSync = (key: string, value: unknown) => {
+  if (isSyncingFromRemote || typeof window === 'undefined') return;
+  pendingSyncBatch[key] = value;
+  if (syncTimer) clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => {
+    void flushRemoteSync();
+  }, 150);
+};
+
+const saveStorageItem = (key: string, serializedValue: string, syncRemote = true) => {
+  localStorage.setItem(key, serializedValue);
+  if (syncRemote && key !== STORAGE_KEYS.INITIALIZED) {
+    try {
+      queueRemoteSync(key, JSON.parse(serializedValue));
+    } catch {
+      queueRemoteSync(key, serializedValue);
+    }
+  }
+};
+
+export const syncFromServer = async (): Promise<boolean> => {
+  if (typeof window === 'undefined') return false;
+  try {
+    const res = await fetch(getApiEndpoint(), { method: 'GET' });
+    if (!res.ok) return false;
+    const json = await res.json();
+    if (!json?.ok || typeof json.data !== 'object') return false;
+
+    const remoteData = json.data as Record<string, unknown>;
+    const remoteKeys = Object.keys(remoteData);
+
+    if (remoteKeys.length > 0) {
+      isSyncingFromRemote = true;
+      try {
+        for (const [key, val] of Object.entries(remoteData)) {
+          localStorage.setItem(key, JSON.stringify(val));
+        }
+        localStorage.setItem(STORAGE_KEYS.INITIALIZED, 'true');
+      } finally {
+        isSyncingFromRemote = false;
+      }
+      notifyChange();
+    } else {
+      // Base de datos remota vacía: subir datos semilla iniciales
+      const initialBatch: Record<string, unknown> = {};
+      for (const key of Object.values(STORAGE_KEYS)) {
+        if (key === STORAGE_KEYS.INITIALIZED) continue;
+        const raw = localStorage.getItem(key);
+        if (raw) {
+          try {
+            initialBatch[key] = JSON.parse(raw);
+          } catch {
+            initialBatch[key] = raw;
+          }
+        }
+      }
+      if (Object.keys(initialBatch).length > 0) {
+        await fetch(getApiEndpoint(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ items: initialBatch }),
+        });
+      }
+    }
+    return true;
+  } catch (err) {
+    console.warn('API MySQL no disponible, usando caché localStorage:', err);
+    return false;
   }
 };
 
@@ -523,8 +626,9 @@ export const initDatabase = () => {
   }
 };
 
-// Auto-inicializar al importar
+// Auto-inicializar al importar y sincronizar con MySQL
 initDatabase();
+void syncFromServer();
 
 // --- REPOSITORIO DE CLIENTES ---
 export const getClients = (): Client[] => {
@@ -566,14 +670,14 @@ export const saveClient = (client: Partial<Client> & { name: string; phone: stri
     ? clients.map(c => c.id === savedClient.id ? savedClient : c)
     : [savedClient, ...clients];
 
-  localStorage.setItem(STORAGE_KEYS.CLIENTS, JSON.stringify(updated));
+  saveStorageItem(STORAGE_KEYS.CLIENTS, JSON.stringify(updated));
   notifyChange();
   return savedClient;
 };
 
 export const deleteClient = (id: string) => {
   const clients = getClients().filter(c => c.id !== id);
-  localStorage.setItem(STORAGE_KEYS.CLIENTS, JSON.stringify(clients));
+  saveStorageItem(STORAGE_KEYS.CLIENTS, JSON.stringify(clients));
   notifyChange();
 };
 
@@ -599,7 +703,7 @@ export const saveQuotation = (quotation: Quotation): Quotation => {
     ? quotations.map(q => q.id === quotation.id ? quotation : q)
     : [quotation, ...quotations];
 
-  localStorage.setItem(STORAGE_KEYS.QUOTATIONS, JSON.stringify(updated));
+  saveStorageItem(STORAGE_KEYS.QUOTATIONS, JSON.stringify(updated));
 
   // Si se aprueba la cotización, crear automáticamente factura y evento si no existen
   if (quotation.status === 'Approved') {
@@ -612,7 +716,7 @@ export const saveQuotation = (quotation: Quotation): Quotation => {
 
 export const deleteQuotation = (id: string) => {
   const quotes = getQuotations().filter(q => q.id !== id);
-  localStorage.setItem(STORAGE_KEYS.QUOTATIONS, JSON.stringify(quotes));
+  saveStorageItem(STORAGE_KEYS.QUOTATIONS, JSON.stringify(quotes));
   notifyChange();
 };
 
@@ -627,7 +731,7 @@ const syncApprovedQuotationToInvoiceAndEvent = (quote: Quotation) => {
       dueDate: new Date(Date.now() + 15 * 86400000).toISOString().split('T')[0],
       paymentStatus: 'Pending'
     };
-    localStorage.setItem(STORAGE_KEYS.INVOICES, JSON.stringify([newInvoice, ...invoices]));
+    saveStorageItem(STORAGE_KEYS.INVOICES, JSON.stringify([newInvoice, ...invoices]));
   }
 
   // Evento
@@ -649,7 +753,7 @@ const syncApprovedQuotationToInvoiceAndEvent = (quote: Quotation) => {
       notes: quote.notes || 'Generado automáticamente desde cotización aprobada.',
       assignedTeam: ['Elena Rostova', 'Marcos Silva']
     };
-    localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify([newEvent, ...events]));
+    saveStorageItem(STORAGE_KEYS.EVENTS, JSON.stringify([newEvent, ...events]));
   }
 };
 
@@ -670,14 +774,14 @@ export const saveEvent = (event: EventItem): EventItem => {
     ? events.map(e => e.id === event.id ? event : e)
     : [event, ...events];
 
-  localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(updated));
+  saveStorageItem(STORAGE_KEYS.EVENTS, JSON.stringify(updated));
   notifyChange();
   return event;
 };
 
 export const deleteEvent = (id: string) => {
   const events = getEvents().filter(e => e.id !== id);
-  localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(events));
+  saveStorageItem(STORAGE_KEYS.EVENTS, JSON.stringify(events));
   notifyChange();
 };
 
@@ -698,7 +802,7 @@ export const saveInvoice = (invoice: Invoice): Invoice => {
     ? invoices.map(i => (i.id === invoice.id || i.invoiceNumber === invoice.invoiceNumber) ? invoice : i)
     : [invoice, ...invoices];
 
-  localStorage.setItem(STORAGE_KEYS.INVOICES, JSON.stringify(updated));
+  saveStorageItem(STORAGE_KEYS.INVOICES, JSON.stringify(updated));
   notifyChange();
   return invoice;
 };
@@ -720,7 +824,7 @@ export const savePayment = (payment: PaymentItem): PaymentItem => {
     ? payments.map(p => p.id === payment.id ? payment : p)
     : [payment, ...payments];
 
-  localStorage.setItem(STORAGE_KEYS.PAYMENTS, JSON.stringify(updated));
+  saveStorageItem(STORAGE_KEYS.PAYMENTS, JSON.stringify(updated));
   notifyChange();
   return payment;
 };
@@ -742,7 +846,7 @@ export const saveEmployee = (emp: Employee): Employee => {
     ? emps.map(e => e.id === emp.id ? emp : e)
     : [emp, ...emps];
 
-  localStorage.setItem(STORAGE_KEYS.EMPLOYEES, JSON.stringify(updated));
+  saveStorageItem(STORAGE_KEYS.EMPLOYEES, JSON.stringify(updated));
 
   // Sincronizar bidireccionalmente con Equipo (Ajustes -> Equipo)
   const teamRaw = localStorage.getItem(STORAGE_KEYS.TEAM_MEMBERS);
@@ -767,7 +871,7 @@ export const saveEmployee = (emp: Employee): Employee => {
     const updatedTeam = existingMember
       ? team.map(m => (m.id === emp.id ? syncedMember : m))
       : [syncedMember, ...team];
-    localStorage.setItem(STORAGE_KEYS.TEAM_MEMBERS, JSON.stringify(updatedTeam));
+    saveStorageItem(STORAGE_KEYS.TEAM_MEMBERS, JSON.stringify(updatedTeam));
   }
 
   notifyChange();
@@ -780,13 +884,13 @@ export const getEmployeeById = (id: string): Employee | undefined => {
 
 export const deleteEmployee = (id: string) => {
   const emps = getEmployees().filter(e => e.id !== id);
-  localStorage.setItem(STORAGE_KEYS.EMPLOYEES, JSON.stringify(emps));
+  saveStorageItem(STORAGE_KEYS.EMPLOYEES, JSON.stringify(emps));
 
   // Sincronizar eliminación con Equipo
   const teamRaw = localStorage.getItem(STORAGE_KEYS.TEAM_MEMBERS);
   if (teamRaw !== null) {
     const team: TeamMember[] = JSON.parse(teamRaw).filter((m: TeamMember) => m.id !== id);
-    localStorage.setItem(STORAGE_KEYS.TEAM_MEMBERS, JSON.stringify(team));
+    saveStorageItem(STORAGE_KEYS.TEAM_MEMBERS, JSON.stringify(team));
   }
 
   notifyChange();
@@ -1052,15 +1156,15 @@ export const exportDatabaseJSON = () => {
 export const importDatabaseJSON = (jsonText: string) => {
   try {
     const data = JSON.parse(jsonText);
-    if (data.clients) localStorage.setItem(STORAGE_KEYS.CLIENTS, JSON.stringify(data.clients));
-    if (data.quotations) localStorage.setItem(STORAGE_KEYS.QUOTATIONS, JSON.stringify(data.quotations));
-    if (data.events) localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(data.events));
-    if (data.invoices) localStorage.setItem(STORAGE_KEYS.INVOICES, JSON.stringify(data.invoices));
-    if (data.payments) localStorage.setItem(STORAGE_KEYS.PAYMENTS, JSON.stringify(data.payments));
-    if (data.employees) localStorage.setItem(STORAGE_KEYS.EMPLOYEES, JSON.stringify(data.employees));
-    if (data.teamMembers) localStorage.setItem(STORAGE_KEYS.TEAM_MEMBERS, JSON.stringify(data.teamMembers));
-    if (data.systemUsers) localStorage.setItem(STORAGE_KEYS.SYSTEM_USERS, JSON.stringify(data.systemUsers));
-    localStorage.setItem(STORAGE_KEYS.INITIALIZED, 'true');
+    if (data.clients) saveStorageItem(STORAGE_KEYS.CLIENTS, JSON.stringify(data.clients));
+    if (data.quotations) saveStorageItem(STORAGE_KEYS.QUOTATIONS, JSON.stringify(data.quotations));
+    if (data.events) saveStorageItem(STORAGE_KEYS.EVENTS, JSON.stringify(data.events));
+    if (data.invoices) saveStorageItem(STORAGE_KEYS.INVOICES, JSON.stringify(data.invoices));
+    if (data.payments) saveStorageItem(STORAGE_KEYS.PAYMENTS, JSON.stringify(data.payments));
+    if (data.employees) saveStorageItem(STORAGE_KEYS.EMPLOYEES, JSON.stringify(data.employees));
+    if (data.teamMembers) saveStorageItem(STORAGE_KEYS.TEAM_MEMBERS, JSON.stringify(data.teamMembers));
+    if (data.systemUsers) saveStorageItem(STORAGE_KEYS.SYSTEM_USERS, JSON.stringify(data.systemUsers));
+    saveStorageItem(STORAGE_KEYS.INITIALIZED, 'true');
     addActivityLog('Sistema', 'Importación JSON', 'Se importó y restauró una copia de seguridad JSON en la base de datos.', 'warning');
     notifyChange();
     return true;
@@ -1072,13 +1176,13 @@ export const importDatabaseJSON = (jsonText: string) => {
 
 // Restaurar a datos de fábrica
 export const resetToSeedData = () => {
-  localStorage.setItem(STORAGE_KEYS.CLIENTS, JSON.stringify(SEED_CLIENTS));
-  localStorage.setItem(STORAGE_KEYS.EMPLOYEES, JSON.stringify(SEED_EMPLOYEES));
-  localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(SEED_EVENTS));
-  localStorage.setItem(STORAGE_KEYS.QUOTATIONS, JSON.stringify(SEED_QUOTATIONS));
-  localStorage.setItem(STORAGE_KEYS.INVOICES, JSON.stringify(SEED_INVOICES));
-  localStorage.setItem(STORAGE_KEYS.PAYMENTS, JSON.stringify(SEED_PAYMENTS));
-  localStorage.setItem(STORAGE_KEYS.INITIALIZED, 'true');
+  saveStorageItem(STORAGE_KEYS.CLIENTS, JSON.stringify(SEED_CLIENTS));
+  saveStorageItem(STORAGE_KEYS.EMPLOYEES, JSON.stringify(SEED_EMPLOYEES));
+  saveStorageItem(STORAGE_KEYS.EVENTS, JSON.stringify(SEED_EVENTS));
+  saveStorageItem(STORAGE_KEYS.QUOTATIONS, JSON.stringify(SEED_QUOTATIONS));
+  saveStorageItem(STORAGE_KEYS.INVOICES, JSON.stringify(SEED_INVOICES));
+  saveStorageItem(STORAGE_KEYS.PAYMENTS, JSON.stringify(SEED_PAYMENTS));
+  saveStorageItem(STORAGE_KEYS.INITIALIZED, 'true');
   addActivityLog('Sistema', 'Restauración de Fábrica', 'Se restauraron los datos iniciales de demostración.', 'warning');
   notifyChange();
 };
@@ -1109,7 +1213,7 @@ export const getTeamMembers = (): TeamMember[] => {
         createdAt: new Date().toISOString()
       };
     });
-    localStorage.setItem(STORAGE_KEYS.TEAM_MEMBERS, JSON.stringify(seeded));
+    saveStorageItem(STORAGE_KEYS.TEAM_MEMBERS, JSON.stringify(seeded));
     return seeded;
   } catch {
     return [];
@@ -1132,7 +1236,7 @@ export const saveTeamMember = (member: Omit<TeamMember, 'id' | 'createdAt'> & { 
   };
 
   const updated = isEdit ? list.map(m => (m.id === saved.id ? saved : m)) : [saved, ...list];
-  localStorage.setItem(STORAGE_KEYS.TEAM_MEMBERS, JSON.stringify(updated));
+  saveStorageItem(STORAGE_KEYS.TEAM_MEMBERS, JSON.stringify(updated));
 
   const fullName = `${saved.firstName} ${saved.lastName}`.trim();
   const prevFullName = prevMember ? `${prevMember.firstName} ${prevMember.lastName}`.trim() : fullName;
@@ -1156,7 +1260,7 @@ export const saveTeamMember = (member: Omit<TeamMember, 'id' | 'createdAt'> & { 
   const updatedEmps = existingEmp
     ? emps.map(e => (e.id === saved.id ? syncedEmp : e))
     : [syncedEmp, ...emps];
-  localStorage.setItem(STORAGE_KEYS.EMPLOYEES, JSON.stringify(updatedEmps));
+  saveStorageItem(STORAGE_KEYS.EMPLOYEES, JSON.stringify(updatedEmps));
 
   // Sincronizar asignación de evento en EVENTS.assignedTeam
   const events = getEvents();
@@ -1167,7 +1271,7 @@ export const saveTeamMember = (member: Omit<TeamMember, 'id' | 'createdAt'> & { 
     }
     return { ...ev, assignedTeam: team };
   });
-  localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(updatedEvents));
+  saveStorageItem(STORAGE_KEYS.EVENTS, JSON.stringify(updatedEvents));
 
   addActivityLog(
     'Equipo',
@@ -1183,11 +1287,11 @@ export const deleteTeamMember = (id: string) => {
   const list = getTeamMembers();
   const target = list.find(m => m.id === id);
   const updated = list.filter(m => m.id !== id);
-  localStorage.setItem(STORAGE_KEYS.TEAM_MEMBERS, JSON.stringify(updated));
+  saveStorageItem(STORAGE_KEYS.TEAM_MEMBERS, JSON.stringify(updated));
 
   // Eliminar también del Portal Staff y de eventos asignados
   const emps = getEmployees().filter(e => e.id !== id);
-  localStorage.setItem(STORAGE_KEYS.EMPLOYEES, JSON.stringify(emps));
+  saveStorageItem(STORAGE_KEYS.EMPLOYEES, JSON.stringify(emps));
 
   if (target) {
     const fullName = `${target.firstName} ${target.lastName}`.trim();
@@ -1195,7 +1299,7 @@ export const deleteTeamMember = (id: string) => {
       ...ev,
       assignedTeam: (ev.assignedTeam || []).filter(n => n !== fullName)
     }));
-    localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(events));
+    saveStorageItem(STORAGE_KEYS.EVENTS, JSON.stringify(events));
     addActivityLog('Equipo', 'Miembro Eliminado', `Se eliminó a ${fullName} (C.I: ${target.cedula}).`, 'warning');
   }
   notifyChange();
@@ -1220,7 +1324,7 @@ export const getSystemUsers = (): SystemUser[] => {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.SYSTEM_USERS);
     if (!raw) {
-      localStorage.setItem(STORAGE_KEYS.SYSTEM_USERS, JSON.stringify(DEFAULT_SYSTEM_USERS));
+      saveStorageItem(STORAGE_KEYS.SYSTEM_USERS, JSON.stringify(DEFAULT_SYSTEM_USERS));
       return DEFAULT_SYSTEM_USERS;
     }
     return JSON.parse(raw);
@@ -1245,7 +1349,7 @@ export const saveSystemUser = (user: Omit<SystemUser, 'id' | 'createdAt'> & { id
   };
 
   const updated = isEdit ? list.map(u => (u.id === saved.id ? saved : u)) : [saved, ...list];
-  localStorage.setItem(STORAGE_KEYS.SYSTEM_USERS, JSON.stringify(updated));
+  saveStorageItem(STORAGE_KEYS.SYSTEM_USERS, JSON.stringify(updated));
   addActivityLog(
     'Usuarios',
     isEdit ? 'Usuario Actualizado' : 'Usuario Creado',
@@ -1260,7 +1364,7 @@ export const deleteSystemUser = (id: string) => {
   const list = getSystemUsers();
   const target = list.find(u => u.id === id);
   const updated = list.filter(u => u.id !== id);
-  localStorage.setItem(STORAGE_KEYS.SYSTEM_USERS, JSON.stringify(updated));
+  saveStorageItem(STORAGE_KEYS.SYSTEM_USERS, JSON.stringify(updated));
   if (target) {
     addActivityLog('Usuarios', 'Usuario Eliminado', `Se eliminó el usuario ${target.name} (${target.email}).`, 'warning');
   }
@@ -1309,28 +1413,28 @@ export const addActivityLog = (
     severity
   };
   const updated = [entry, ...logs].slice(0, 250);
-  localStorage.setItem(STORAGE_KEYS.ACTIVITY_LOGS, JSON.stringify(updated));
+  saveStorageItem(STORAGE_KEYS.ACTIVITY_LOGS, JSON.stringify(updated));
   notifyChange();
   return entry;
 };
 
 export const clearActivityLogs = () => {
-  localStorage.setItem(STORAGE_KEYS.ACTIVITY_LOGS, JSON.stringify([]));
+  saveStorageItem(STORAGE_KEYS.ACTIVITY_LOGS, JSON.stringify([]));
   notifyChange();
 };
 
 // Eliminar TODA la data de la base de datos (operación destructiva)
 export const clearAllDatabaseData = () => {
-  localStorage.setItem(STORAGE_KEYS.CLIENTS, JSON.stringify([]));
-  localStorage.setItem(STORAGE_KEYS.QUOTATIONS, JSON.stringify([]));
-  localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify([]));
-  localStorage.setItem(STORAGE_KEYS.INVOICES, JSON.stringify([]));
-  localStorage.setItem(STORAGE_KEYS.PAYMENTS, JSON.stringify([]));
-  localStorage.setItem(STORAGE_KEYS.EMPLOYEES, JSON.stringify([]));
-  localStorage.setItem(STORAGE_KEYS.TEAM_MEMBERS, JSON.stringify([]));
-  localStorage.setItem(STORAGE_KEYS.SYSTEM_USERS, JSON.stringify([]));
-  localStorage.setItem(STORAGE_KEYS.LANDING_QUOTES, JSON.stringify([]));
-  localStorage.setItem(STORAGE_KEYS.INITIALIZED, 'true');
+  saveStorageItem(STORAGE_KEYS.CLIENTS, JSON.stringify([]));
+  saveStorageItem(STORAGE_KEYS.QUOTATIONS, JSON.stringify([]));
+  saveStorageItem(STORAGE_KEYS.EVENTS, JSON.stringify([]));
+  saveStorageItem(STORAGE_KEYS.INVOICES, JSON.stringify([]));
+  saveStorageItem(STORAGE_KEYS.PAYMENTS, JSON.stringify([]));
+  saveStorageItem(STORAGE_KEYS.EMPLOYEES, JSON.stringify([]));
+  saveStorageItem(STORAGE_KEYS.TEAM_MEMBERS, JSON.stringify([]));
+  saveStorageItem(STORAGE_KEYS.SYSTEM_USERS, JSON.stringify([]));
+  saveStorageItem(STORAGE_KEYS.LANDING_QUOTES, JSON.stringify([]));
+  saveStorageItem(STORAGE_KEYS.INITIALIZED, 'true');
   addActivityLog('Sistema', 'Eliminación Total de Base de Datos', 'Se eliminaron todos los registros de la base de datos tras confirmar las validaciones de seguridad.', 'danger');
   notifyChange();
 };
@@ -1372,14 +1476,14 @@ export const saveLandingConfig = (config: LandingConfig): LandingConfig => {
     ...config,
     whatsappNumber: config.whatsappNumber.replace(/[^\d]/g, '') || DEFAULT_LANDING_CONFIG.whatsappNumber
   };
-  localStorage.setItem(STORAGE_KEYS.LANDING_CONFIG, JSON.stringify(clean));
+  saveStorageItem(STORAGE_KEYS.LANDING_CONFIG, JSON.stringify(clean));
   addActivityLog('Landing', 'Configuración Actualizada', 'Se actualizaron los datos de contacto y textos de la página Landing.', 'success');
   notifyChange();
   return clean;
 };
 
 export const resetLandingConfig = (): LandingConfig => {
-  localStorage.setItem(STORAGE_KEYS.LANDING_CONFIG, JSON.stringify(DEFAULT_LANDING_CONFIG));
+  saveStorageItem(STORAGE_KEYS.LANDING_CONFIG, JSON.stringify(DEFAULT_LANDING_CONFIG));
   addActivityLog('Landing', 'Configuración Restablecida', 'Se restablecieron los textos y contactos predeterminados de la Landing.', 'warning');
   notifyChange();
   return DEFAULT_LANDING_CONFIG;
@@ -1414,7 +1518,7 @@ export const saveLandingQuote = (
     createdAt: new Date().toISOString()
   };
   const updated = [created, ...list];
-  localStorage.setItem(STORAGE_KEYS.LANDING_QUOTES, JSON.stringify(updated));
+  saveStorageItem(STORAGE_KEYS.LANDING_QUOTES, JSON.stringify(updated));
   addActivityLog(
     'Landing Cotizaciones',
     'Nueva Solicitud Recibida',
@@ -1432,7 +1536,7 @@ export const updateLandingQuoteStatus = (
   const list = getLandingQuotes();
   const target = list.find(q => q.id === id);
   const updated = list.map(q => (q.id === id ? { ...q, status } : q));
-  localStorage.setItem(STORAGE_KEYS.LANDING_QUOTES, JSON.stringify(updated));
+  saveStorageItem(STORAGE_KEYS.LANDING_QUOTES, JSON.stringify(updated));
   if (target) {
     addActivityLog(
       'Landing Cotizaciones',
@@ -1448,7 +1552,7 @@ export const deleteLandingQuote = (id: string) => {
   const list = getLandingQuotes();
   const target = list.find(q => q.id === id);
   const updated = list.filter(q => q.id !== id);
-  localStorage.setItem(STORAGE_KEYS.LANDING_QUOTES, JSON.stringify(updated));
+  saveStorageItem(STORAGE_KEYS.LANDING_QUOTES, JSON.stringify(updated));
   if (target) {
     addActivityLog(
       'Landing Cotizaciones',

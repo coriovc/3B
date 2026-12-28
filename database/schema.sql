@@ -4,8 +4,11 @@
 -- Creado para ejecutar localmente o subir a cualquier hosting web (cPanel, VPS, Cloud)
 -- =============================================================================
 
-CREATE DATABASE IF NOT EXISTS `3b_decoraciones` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE `3b_decoraciones`;
+-- Nota para cPanel / Shared Hosting (Spaceship):
+-- Crea la base de datos desde cPanel > MySQL Databases, selecciónala en phpMyAdmin
+-- y luego importa este archivo. Si estás en local (Laragon), puedes descomentar las 2 líneas siguientes:
+-- CREATE DATABASE IF NOT EXISTS `3b_decoraciones` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+-- USE `3b_decoraciones`;
 
 SET FOREIGN_KEY_CHECKS = 0;
 
@@ -166,5 +169,16 @@ INSERT INTO `pagos_gastos` VALUES
 ('PAY-06', 'Importación Cristalería Tallada & Candelabros', 28000.00, '2026-10-05', 'Supplier', 'Bohemia Crystal Import', 'Mobiliario', 'Paid'),
 ('PAY-07', 'Nómina Operaciones & Iluminación Roberto Gómez', 28000.00, '2026-10-15', 'Employee', 'Roberto Gómez', 'Nómina', 'Paid'),
 ('PAY-08', 'Combustible & Mantenimiento Flota de Camiones', 12500.00, '2026-10-14', 'Operational', 'Logística 3B', 'Transporte', 'Paid');
+
+-- -----------------------------------------------------------------------------
+-- 7. TABLA: app_kv_store (Sincronización completa de colecciones de la app)
+-- -----------------------------------------------------------------------------
+DROP TABLE IF EXISTS `app_kv_store`;
+CREATE TABLE `app_kv_store` (
+  `storage_key` VARCHAR(64) NOT NULL,
+  `payload_json` LONGTEXT NOT NULL,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`storage_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET FOREIGN_KEY_CHECKS = 1;

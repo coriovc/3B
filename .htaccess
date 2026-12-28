@@ -1,8 +1,9 @@
 <IfModule mod_rewrite.c>
     RewriteEngine On
     
-    # If already requesting inside dist, don't rewrite
+    # If already requesting inside dist or api, don't rewrite
     RewriteRule ^dist/(.*)$ - [L]
+    RewriteRule ^api/(.*)$ - [L]
 
     # Rewrite assets to dist/assets
     RewriteRule ^assets/(.*)$ dist/assets/$1 [L]

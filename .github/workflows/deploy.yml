@@ -1,0 +1,67 @@
+name: Deploy 3B Decoraciones to Spaceship (cPanel)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Vite app
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: npm run build
+
+      - name: Generate api/config.php from GitHub Secrets
+        env:
+          DB_HOST: ${{ secrets.DB_HOST }}
+          DB_NAME: ${{ secrets.DB_NAME }}
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASS: ${{ secrets.DB_PASS }}
+        run: |
+          php -r '
+          $cfg = [
+            "host" => getenv("DB_HOST") ?: "localhost",
+            "dbname" => getenv("DB_NAME") ?: "",
+            "username" => getenv("DB_USER") ?: "",
+            "password" => getenv("DB_PASS") ?: "",
+            "charset" => "utf8mb4",
+          ];
+          file_put_contents("api/config.php", "<?php\nreturn " . var_export($cfg, true) . ";\n");
+          '
+
+      - name: Prepare deployment package
+        run: |
+          mkdir -p deploy_pkg
+          cp -r dist deploy_pkg/
+          cp -r api deploy_pkg/
+          rm -f deploy_pkg/api/config.example.php
+          cp .htaccess deploy_pkg/
+          if [ -d "img" ]; then cp -r img deploy_pkg/; fi
+          if [ -d "video" ]; then cp -r video deploy_pkg/; fi
+
+      - name: Deploy to Spaceship cPanel via FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          port: ${{ secrets.FTP_PORT != '' && secrets.FTP_PORT || '21' }}
+          local-dir: ./deploy_pkg/
+          server-dir: ${{ secrets.FTP_TARGET_DIR != '' && secrets.FTP_TARGET_DIR || '/' }}
