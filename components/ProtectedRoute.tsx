@@ -1,8 +1,7 @@
-
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
+import { getSystemUsers } from '../services/database';
 
-// Fix: Explicitly define props interface and use React.FC to ensure the 'children' prop is correctly typed and recognized as required by the TypeScript compiler when used in JSX.
 interface ProtectedRouteProps {
   children: React.ReactNode;
 }
@@ -10,8 +9,27 @@ interface ProtectedRouteProps {
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
   const location = useLocation();
   const isAuthenticated = localStorage.getItem('3b_session_active') === 'true';
+  const rawUser = localStorage.getItem('3b_user');
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated || !rawUser) {
+    localStorage.removeItem('3b_session_active');
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  try {
+    const parsed = JSON.parse(rawUser);
+    const sysUsers = getSystemUsers();
+    const matched = sysUsers.find(
+      (u) => u.id === parsed.id || u.email.toLowerCase() === (parsed.email || '').toLowerCase()
+    );
+    if (matched && matched.status === 'Suspendido') {
+      localStorage.removeItem('3b_session_active');
+      localStorage.removeItem('3b_user');
+      return <Navigate to="/login" state={{ from: location }} replace />;
+    }
+  } catch {
+    localStorage.removeItem('3b_session_active');
+    localStorage.removeItem('3b_user');
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 

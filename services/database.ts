@@ -1315,6 +1315,7 @@ const DEFAULT_SYSTEM_USERS: SystemUser[] = [
     id: 'USR-001',
     name: 'Administrador Principal',
     email: 'admin@3bdecoraciones.com',
+    password: 'admin123',
     role: 'SuperAdmin',
     privileges: ['clientes', 'cotizaciones', 'facturacion', 'eventos', 'staff', 'ajustes'],
     status: 'Activo',
@@ -1371,6 +1372,33 @@ export const deleteSystemUser = (id: string) => {
     addActivityLog('Usuarios', 'Usuario Eliminado', `Se eliminó el usuario ${target.name} (${target.email}).`, 'warning');
   }
   notifyChange();
+};
+
+export const authenticateUser = (
+  email: string,
+  password: string
+): { ok: true; user: SystemUser } | { ok: false; error: string } => {
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!normalizedEmail || !password) {
+    return { ok: false, error: 'Ingresa tu correo y contraseña.' };
+  }
+
+  const users = getSystemUsers();
+  const found = users.find(u => u.email.trim().toLowerCase() === normalizedEmail);
+  if (!found) {
+    return { ok: false, error: 'Usuario no encontrado. Verifica el correo ingresado.' };
+  }
+
+  if (found.status === 'Suspendido') {
+    return { ok: false, error: 'Esta cuenta se encuentra suspendida. Contacta al administrador.' };
+  }
+
+  const expectedPassword = found.password || (found.id === 'USR-001' ? 'admin123' : '');
+  if (!expectedPassword || password !== expectedPassword) {
+    return { ok: false, error: 'Contraseña incorrecta.' };
+  }
+
+  return { ok: true, user: found };
 };
 
 // ============================================================================

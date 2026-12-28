@@ -3,7 +3,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { GlassCard, GoldButton, LuxuryHeading } from '../components/UI';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { MaterialIcon } from '../components/MaterialIcon';
-import { getSystemUsers, addActivityLog } from '../services/database';
+import { getSystemUsers, saveSystemUser, authenticateUser, syncFromServer, addActivityLog } from '../services/database';
 import logoImg from '../img/LOGO.png';
 
 const FADE_SCENES = [
@@ -41,11 +41,20 @@ const AuthPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
   const [activeScene, setActiveScene] = useState(0);
 
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as any)?.from?.pathname || '/dashboard';
+
+  // Sincroniza usuarios con MySQL al abrir login y redirige si ya hay sesión activa
+  useEffect(() => {
+    void syncFromServer();
+    if (localStorage.getItem('3b_session_active') === 'true' && localStorage.getItem('3b_user')) {
+      navigate(from, { replace: true });
+    }
+  }, [from, navigate]);
 
   // Cambio automático de imágenes en fade cada 5 segundos
   useEffect(() => {
@@ -55,44 +64,93 @@ const AuthPage: React.FC = () => {
     return () => clearInterval(timer);
   }, []);
 
-  const handleAuth = (e: React.FormEvent) => {
+  const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMsg('');
     setLoading(true);
 
-    setTimeout(() => {
-      const systemUsers = getSystemUsers();
-      const matchedUser = systemUsers.find(
-        (u) => u.email.toLowerCase() === email.trim().toLowerCase()
-      );
+    try {
+      await syncFromServer();
 
-      const userPayload = matchedUser
-        ? {
-            id: matchedUser.id,
-            name: matchedUser.name,
-            email: matchedUser.email,
-            role: matchedUser.role === 'SuperAdmin' || matchedUser.role === 'Admin' ? 'Admin' : 'Staff',
-            privileges: matchedUser.privileges,
-            avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80'
-          }
-        : {
-            id: 'user-1',
-            name: isLogin ? 'Staff Member' : name || 'Nuevo Staff',
-            email: email.trim(),
-            role: 'Staff',
-            avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80'
-          };
+      if (isLogin) {
+        const result = authenticateUser(email, password);
+        if (!result.ok) {
+          setErrorMsg(result.error);
+          addActivityLog(
+            'Autenticación',
+            'Intento Fallido',
+            `Intento fallido para ${email.trim()}: ${result.error}`,
+            'warning'
+          );
+          setLoading(false);
+          return;
+        }
 
-      localStorage.setItem('3b_session_active', 'true');
-      localStorage.setItem('3b_user', JSON.stringify(userPayload));
-      addActivityLog(
-        'Autenticación',
-        isLogin ? 'Inicio de Sesión' : 'Registro de Staff',
-        `${userPayload.name} (${userPayload.email}) ingresó al Portal Staff.`,
-        'info'
-      );
+        const matchedUser = result.user;
+        const userPayload = {
+          id: matchedUser.id,
+          name: matchedUser.name,
+          email: matchedUser.email,
+          role: matchedUser.role === 'SuperAdmin' || matchedUser.role === 'Admin' ? 'Admin' : 'Staff',
+          systemRole: matchedUser.role,
+          privileges: matchedUser.privileges,
+          avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80'
+        };
+
+        localStorage.setItem('3b_session_active', 'true');
+        localStorage.setItem('3b_user', JSON.stringify(userPayload));
+        addActivityLog(
+          'Autenticación',
+          'Inicio de Sesión',
+          `${userPayload.name} (${userPayload.email}) ingresó al Portal Staff.`,
+          'info'
+        );
+        setLoading(false);
+        navigate(from, { replace: true });
+      } else {
+        const cleanEmail = email.trim().toLowerCase();
+        const cleanName = name.trim();
+        if (!cleanName || !cleanEmail || password.length < 4) {
+          setErrorMsg('Completa tu nombre, correo y una contraseña de al menos 4 caracteres.');
+          setLoading(false);
+          return;
+        }
+
+        const existing = getSystemUsers().find(u => u.email.trim().toLowerCase() === cleanEmail);
+        if (existing) {
+          setErrorMsg('Ya existe un usuario registrado con ese correo electrónico.');
+          setLoading(false);
+          return;
+        }
+
+        const created = saveSystemUser({
+          name: cleanName,
+          email: cleanEmail,
+          password,
+          role: 'Staff',
+          privileges: ['clientes', 'cotizaciones', 'eventos'],
+          status: 'Activo'
+        });
+
+        const userPayload = {
+          id: created.id,
+          name: created.name,
+          email: created.email,
+          role: 'Staff',
+          systemRole: created.role,
+          privileges: created.privileges,
+          avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80'
+        };
+
+        localStorage.setItem('3b_session_active', 'true');
+        localStorage.setItem('3b_user', JSON.stringify(userPayload));
+        setLoading(false);
+        navigate(from, { replace: true });
+      }
+    } catch {
+      setErrorMsg('Error inesperado al verificar tus credenciales. Intenta nuevamente.');
       setLoading(false);
-      navigate(from, { replace: true });
-    }, 900);
+    }
   };
 
   const handleGoogleLogin = () => {
@@ -237,6 +295,12 @@ const AuthPage: React.FC = () => {
             )}
 
             <form onSubmit={handleAuth} className="space-y-4">
+              {errorMsg && (
+                <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs font-semibold flex items-center gap-2">
+                  <MaterialIcon name="error" size={16} className="text-rose-400 shrink-0" />
+                  <span>{errorMsg}</span>
+                </div>
+              )}
               {!isLogin && (
                 <div className="space-y-1.5">
                   <label className="text-[10px] text-slate-300 uppercase font-bold tracking-widest px-1">
