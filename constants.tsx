@@ -19,5 +19,4 @@ export const DASHBOARD_NAV: NavItem[] = [
   { id: 'financial', label: 'Finanzas', icon: 'TrendingUp', path: '/dashboard/financial', category: 'Admin' },
   { id: 'inventario', label: 'Inventario', icon: 'inventory', path: '/dashboard/inventario', category: 'Admin' },
   { id: 'suppliers', label: 'Proveedores', icon: 'Truck', path: '/dashboard/suppliers', category: 'Communication' },
-  { id: 'staff', label: 'Staff', icon: 'User', path: '/dashboard/staff', category: 'Communication' },
 ];

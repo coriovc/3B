@@ -34,7 +34,6 @@ const AppContent: React.FC = () => {
               </ProtectedRoute>
             } 
           />
-          <Route path="/staff" element={<Navigate to="/dashboard/staff" replace />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </div>

@@ -13,7 +13,6 @@ import { generateEventIdeas } from '../services/geminiService';
 import { ClientsView } from '../components/ClientsView';
 import { ClientModal } from '../components/ClientModal';
 import { CreateClient } from '../components/CreateClient';
-import { StaffPortal } from '../components/StaffPortal';
 import { SettingsView } from '../components/SettingsView';
 import { LandingQuotesView } from '../components/LandingQuotesView';
 import { InvoicePDFPreviewModal } from '../components/InvoicePDFPreviewModal';
@@ -2351,7 +2350,6 @@ const Dashboard: React.FC = () => {
           <Route path="/events/new" element={<CreateEvent />} />
           <Route path="/events/edit/:id" element={<CreateEvent />} />
           <Route path="/calendar" element={<MasterCalendar />} />
-          <Route path="/staff" element={<StaffPortal />} />
           <Route path="/ajustes" element={<SettingsView />} />
           <Route path="*" element={<PlaceholderPage title="Módulo Operativo" />} />
         </Routes>
