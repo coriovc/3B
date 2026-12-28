@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import * as Icons from 'lucide-react';
@@ -288,9 +288,7 @@ export const ClientsView: React.FC = () => {
 
   return (
     <div className="space-y-8 animate-fade-in-up">
-      {!selectedClientDetail && (
-        <>
-          {/* Barra superior con Título y Botón Agregar Cliente */}
+      {/* Barra superior con Título y Botón Agregar Cliente */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1F1F23]">
@@ -399,9 +397,7 @@ export const ClientsView: React.FC = () => {
             </button>
           ))}
         </div>
-          </div>
-        </>
-      )}
+      </div>
 
       {/* GRID DE TARJETAS DE CLIENTES */}
       {filteredClients.length === 0 ? (
@@ -424,284 +420,198 @@ export const ClientsView: React.FC = () => {
             Registrar Primer Cliente
           </GoldButton>
         </div>
-      ) : !selectedClientDetail ? (
-        /* MODO CUADRÍCULA COMPLETA (Sin cliente seleccionado) */
+      ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-fade-in">
           {filteredClients.map((client) => renderClientCard(client))}
         </div>
-      ) : (
-        /* SUB-SECCIÓN EN TODA LA PANTALLA CON TODA LA INFORMACIÓN DEL CLIENTE */
-        <div className="w-full space-y-6 animate-fade-in-up">
-          <div className="flex items-center justify-between gap-4">
-            <button
-              type="button"
-              onClick={() => setSelectedClientDetail(null)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/[0.04] hover:bg-gold/15 border border-gold/25 text-xs font-bold uppercase tracking-wider text-gold transition-all"
-            >
-              <Icons.ArrowLeft size={15} />
-              <span>Volver al Directorio de Clientes</span>
-            </button>
+      )}
 
-            <button
-              type="button"
-              onClick={(e) => handleDelete(selectedClientDetail.id, selectedClientDetail.name, e)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white border border-rose-500/25 text-xs font-semibold transition-all"
-            >
-              <Icons.Trash2 size={14} />
-              <span>Eliminar Cliente</span>
-            </button>
-          </div>
-
-          <div className="w-full animate-fade-in-up">
-            <div className="liquid-glass rounded-3xl p-6 md:p-8 transition-all duration-500 overflow-hidden">
-              {/* Header del Panel Lateral (limpio, sin línea divisoria dura) */}
-              <div className="p-6 bg-gradient-to-r from-gold/10 via-transparent to-transparent flex items-start justify-between relative">
-                <div className="flex items-center gap-4 min-w-0">
-                  <div className="w-14 h-14 rounded-2xl bg-gold/15 text-gold flex items-center justify-center font-bold text-xl shadow-lg flex-shrink-0">
-                    <MaterialIcon name={getClientIconName(selectedClientDetail)} size={28} />
+      {/* PANEL FLOTANTE SOBREPUESTO AL LADO DERECHO (ESTILO COTIZACIONES) */}
+      {selectedClientDetail && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end p-3 sm:p-5 bg-black/30 backdrop-blur-[2px]"
+          onClick={() => setSelectedClientDetail(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bg-white text-[#1F1F23] rounded-[28px] p-6 shadow-2xl ring-1 ring-black/[0.06] flex flex-col justify-between gap-4 overflow-y-auto no-scrollbar staff-pop-in"
+          >
+            <div className="space-y-4">
+              {/* Cabecera */}
+              <div className="flex items-start justify-between pb-3 border-b border-black/[0.06]">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-12 h-12 rounded-2xl bg-[#1F1F23] text-[#FACC15] flex items-center justify-center shrink-0">
+                    <Icons.User size={22} />
                   </div>
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-gold text-black">
-                        {selectedClientDetail.type}
-                      </span>
-                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                        selectedClientDetail.status === 'Activo'
-                          ? 'bg-emerald-500/20 text-emerald-400'
-                          : 'bg-amber-500/20 text-amber-400'
-                      }`}>
-                        {selectedClientDetail.status}
-                      </span>
-                      <span className="text-[11px] text-slate-400 font-mono">
-                        ID: {selectedClientDetail.id}
-                      </span>
-                    </div>
-                    <h3 className="luxury-font text-xl sm:text-2xl font-bold text-white leading-tight truncate">
+                    <span className="text-[10px] font-bold uppercase text-[#7A766E]">
+                      #{selectedClientDetail.id} • {selectedClientDetail.type}
+                    </span>
+                    <h3 className="text-lg font-extrabold text-[#1F1F23] truncate">
                       {selectedClientDetail.name}
                     </h3>
                     {selectedClientDetail.company && (
-                      <p className="text-xs sm:text-sm text-gold font-medium mt-0.5 flex items-center gap-1 truncate">
-                        <Icons.Briefcase size={12} className="text-gold flex-shrink-0" />
-                        <span className="truncate">{selectedClientDetail.company}</span>
-                      </p>
+                      <p className="text-xs text-[#7A766E] truncate">{selectedClientDetail.company}</p>
                     )}
                   </div>
                 </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span
+                    className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
+                      selectedClientDetail.status === 'Activo'
+                        ? 'bg-[#FACC15] text-[#1F1F23]'
+                        : 'bg-[#F7F4ED] text-[#7A766E]'
+                    }`}
+                  >
+                    {selectedClientDetail.status}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedClientDetail(null)}
+                    className="w-8 h-8 rounded-full bg-[#F7F4ED] hover:bg-gray-200 flex items-center justify-center text-[#1F1F23]"
+                  >
+                    <Icons.X size={15} />
+                  </button>
+                </div>
+              </div>
 
-                <button 
-                  onClick={() => setSelectedClientDetail(null)}
-                  className="w-9 h-9 rounded-full bg-white/[0.04] hover:bg-white/10 text-slate-400 hover:text-white flex items-center justify-center transition-all hover:scale-105 flex-shrink-0"
-                  title="Cerrar panel y volver a la cuadrícula"
+              {/* Datos de Contacto */}
+              <div className="rounded-2xl bg-[#F7F4ED] p-4 space-y-2.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-[10px] font-bold uppercase text-[#7A766E]">Teléfono</div>
+                    <div className="font-bold text-[#1F1F23]">{selectedClientDetail.phone}</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      window.open(`https://wa.me/${selectedClientDetail.phone.replace(/[^0-9]/g, '')}`, '_blank')
+                    }
+                    className="px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold hover:bg-emerald-200 transition-colors"
+                  >
+                    WhatsApp
+                  </button>
+                </div>
+
+                <div>
+                  <div className="text-[10px] font-bold uppercase text-[#7A766E]">Correo</div>
+                  <a
+                    href={`mailto:${selectedClientDetail.email}`}
+                    className="font-semibold text-[#1F1F23] hover:underline break-all"
+                  >
+                    {selectedClientDetail.email}
+                  </a>
+                </div>
+
+                <div>
+                  <div className="text-[10px] font-bold uppercase text-[#7A766E]">Ciudad y Dirección</div>
+                  <div className="font-semibold text-[#1F1F23]">
+                    {selectedClientDetail.city || 'No especificada'}
+                  </div>
+                  {selectedClientDetail.address && (
+                    <div className="text-[#7A766E]">{selectedClientDetail.address}</div>
+                  )}
+                </div>
+              </div>
+
+              {selectedClientDetail.notes && (
+                <div className="rounded-2xl border border-black/[0.08] p-3 text-xs text-[#4B5563]">
+                  <span className="font-bold text-[#1F1F23]">Notas: </span>
+                  {selectedClientDetail.notes}
+                </div>
+              )}
+
+              {/* Resumen de Eventos y Cotizaciones */}
+              <div className="grid grid-cols-2 gap-3 text-center">
+                <div className="rounded-2xl bg-[#F7F4ED] p-3">
+                  <div className="text-[10px] font-bold uppercase text-[#7A766E]">Eventos</div>
+                  <div className="text-lg font-extrabold text-[#1F1F23]">{clientEvents.length}</div>
+                </div>
+                <div className="rounded-2xl bg-[#F7F4ED] p-3">
+                  <div className="text-[10px] font-bold uppercase text-[#7A766E]">Cotizaciones</div>
+                  <div className="text-lg font-extrabold text-[#1F1F23]">{clientQuotations.length}</div>
+                </div>
+              </div>
+
+              {clientQuotations.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="text-[10px] font-bold uppercase text-[#7A766E]">Cotizaciones recientes</div>
+                  {clientQuotations.slice(0, 3).map((q) => (
+                    <div
+                      key={q.id}
+                      className="flex items-center justify-between text-xs p-2.5 rounded-xl bg-[#F7F4ED]"
+                    >
+                      <span className="font-bold text-[#1F1F23] truncate pr-2">
+                        #{q.id} • {q.eventType}
+                      </span>
+                      <span className="font-extrabold text-[#1F1F23] shrink-0">
+                        {formatCurrency(q.total)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Todas las acciones dentro del panel */}
+            <div className="space-y-2 pt-3 border-t border-black/[0.06]">
+              <button
+                type="button"
+                onClick={() => {
+                  setQuickQuoteForm({
+                    eventType: selectedClientDetail.eventInterest || 'Boda',
+                    eventDate: new Date().toISOString().split('T')[0],
+                    description: 'Decoración Integral & Diseño Floral',
+                    amount: String(selectedClientDetail.budgetEstimate || 150000),
+                  });
+                  setQuickQuoteOpen(true);
+                }}
+                className="w-full py-2.5 px-4 rounded-2xl bg-[#FACC15] text-[#1F1F23] text-xs font-extrabold flex items-center justify-center gap-2 hover:opacity-90"
+              >
+                <Icons.FilePlus2 size={15} />
+                <span>Nueva Cotización</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setQuickEventForm({
+                    title: `${selectedClientDetail.eventInterest || 'Celebración'} - ${selectedClientDetail.name}`,
+                    date: new Date().toISOString().split('T')[0],
+                    location: selectedClientDetail.city || '',
+                    theme: selectedClientDetail.eventInterest || 'Boda',
+                    guestCount: '120',
+                    budget: String(selectedClientDetail.budgetEstimate || 150000),
+                    notes: '',
+                  });
+                  setQuickEventOpen(true);
+                }}
+                className="w-full py-2.5 px-4 rounded-2xl bg-[#1F1F23] text-white text-xs font-bold flex items-center justify-center gap-2 hover:opacity-90"
+              >
+                <Icons.CalendarPlus size={15} />
+                <span>Nuevo Evento</span>
+              </button>
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setClientToEdit(selectedClientDetail);
+                    setIsAddModalOpen(true);
+                  }}
+                  className="py-2 px-3 rounded-2xl bg-[#F7F4ED] hover:bg-gray-200 text-xs font-semibold text-[#1F1F23] flex items-center justify-center gap-1.5"
                 >
-                  <Icons.X size={18} />
+                  <Icons.Pencil size={13} />
+                  <span>Editar</span>
                 </button>
-              </div>
-
-              {/* Contenido scrolleable con toda la información (superficies limpias sin bordes de caja) */}
-              <div className="p-6 overflow-y-auto space-y-5 flex-1 text-slate-200 text-sm pr-3">
-                {/* Tarjetas de contacto y ubicación */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="p-4 rounded-2xl bg-white/[0.025] space-y-1">
-                    <span className="text-[10px] uppercase tracking-wider text-slate-500 font-bold block flex items-center gap-1.5">
-                      <Icons.Phone size={13} className="text-gold" />
-                      <span>Teléfono / WhatsApp</span>
-                    </span>
-                    <p className="font-mono text-sm text-white font-semibold">
-                      {selectedClientDetail.phone}
-                    </p>
-                    <button 
-                      onClick={() => window.open(`https://wa.me/${selectedClientDetail.phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hola ${selectedClientDetail.name}, te contactamos de 3B Decoraciones.`)}`, '_blank')}
-                      className="text-[11px] text-emerald-400 hover:underline flex items-center gap-1 pt-0.5"
-                    >
-                      <Icons.MessageSquare size={12} />
-                      <span>Abrir en WhatsApp</span>
-                    </button>
-                  </div>
-
-                  <div className="p-4 rounded-2xl bg-white/[0.025] space-y-1">
-                    <span className="text-[10px] uppercase tracking-wider text-slate-500 font-bold block flex items-center gap-1.5">
-                      <Icons.Mail size={13} className="text-gold" />
-                      <span>Correo Electrónico</span>
-                    </span>
-                    <p className="text-sm text-white truncate font-semibold" title={selectedClientDetail.email}>
-                      {selectedClientDetail.email}
-                    </p>
-                    <a 
-                      href={`mailto:${selectedClientDetail.email}`}
-                      className="text-[11px] text-blue-400 hover:underline block pt-0.5 truncate"
-                    >
-                      Enviar correo
-                    </a>
-                  </div>
-
-                  <div className="p-4 rounded-2xl bg-white/[0.025] space-y-1">
-                    <span className="text-[10px] uppercase tracking-wider text-slate-500 font-bold block flex items-center gap-1.5">
-                      <Icons.MapPin size={13} className="text-gold" />
-                      <span>Ciudad & Dirección</span>
-                    </span>
-                    <p className="text-sm text-white font-semibold truncate">
-                      {selectedClientDetail.city || 'No especificada'}
-                    </p>
-                    <p className="text-xs text-slate-400 truncate" title={selectedClientDetail.address || ''}>
-                      {selectedClientDetail.address || 'Sin dirección registrada'}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Notas de Decoración y Requerimientos */}
-                {selectedClientDetail.notes && (
-                  <div className="p-4 rounded-2xl bg-white/[0.025]">
-                    <h5 className="text-xs uppercase tracking-wider text-gold font-semibold mb-1.5 flex items-center gap-1.5">
-                      <Icons.FileText size={14} />
-                      <span>Preferencias & Notas de Decoración</span>
-                    </h5>
-                    <p className="text-slate-300 text-xs sm:text-sm leading-relaxed font-light">
-                      {selectedClientDetail.notes}
-                    </p>
-                  </div>
-                )}
-
-                {/* Historial de Eventos del Cliente */}
-                <div>
-                  <h5 className="text-xs uppercase tracking-wider text-gold font-semibold mb-2.5 flex items-center justify-between">
-                    <span className="flex items-center gap-1.5">
-                      <Icons.CalendarCheck size={14} />
-                      <span>Eventos del Cliente ({clientEvents.length})</span>
-                    </span>
-                    <button 
-                      onClick={() => {
-                        navigate('/dashboard/events/new');
-                      }}
-                      className="text-[11px] text-gold hover:underline font-semibold"
-                    >
-                      + Nuevo Evento
-                    </button>
-                  </h5>
-
-                  {clientEvents.length === 0 ? (
-                    <div className="p-4 rounded-2xl bg-white/[0.015] text-center text-xs text-slate-500">
-                      Este cliente aún no tiene eventos agendados.
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      {clientEvents.map((evt) => (
-                        <div key={evt.id} className="p-3.5 rounded-2xl bg-white/[0.025] hover:bg-white/[0.04] transition-colors flex items-center justify-between">
-                          <div>
-                            <h6 className="font-semibold text-white text-xs sm:text-sm">{evt.title}</h6>
-                            <p className="text-[11px] text-slate-400">{evt.date} • {evt.location}</p>
-                          </div>
-                          <div className="text-right">
-                            <span className="text-xs font-bold text-gold">{formatCurrency(evt.budget)}</span>
-                            <span className="block text-[10px] text-emerald-400 font-semibold">{evt.status}</span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* Historial de Cotizaciones del Cliente */}
-                <div>
-                  <h5 className="text-xs uppercase tracking-wider text-gold font-semibold mb-2.5 flex items-center justify-between">
-                    <span className="flex items-center gap-1.5">
-                      <Icons.FileText size={14} />
-                      <span>Cotizaciones Registradas ({clientQuotations.length})</span>
-                    </span>
-                    <button 
-                      onClick={() => {
-                        navigate('/dashboard/quotations/new');
-                      }}
-                      className="text-[11px] text-gold hover:underline font-semibold"
-                    >
-                      + Nueva Cotización
-                    </button>
-                  </h5>
-
-                  {clientQuotations.length === 0 ? (
-                    <div className="p-4 rounded-2xl bg-white/[0.015] text-center text-xs text-slate-500">
-                      No hay cotizaciones para este cliente.
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      {clientQuotations.map((q) => (
-                        <div key={q.id} className="p-3.5 rounded-2xl bg-white/[0.025] hover:bg-white/[0.04] transition-colors flex items-center justify-between">
-                          <div>
-                            <h6 className="font-semibold text-white text-xs sm:text-sm">Folio: {q.id} • {q.eventType}</h6>
-                            <p className="text-[11px] text-slate-400">Fecha: {q.eventDate || 'Por definir'}</p>
-                          </div>
-                          <div className="text-right">
-                            <span className="text-xs font-bold text-gold">{formatCurrency(q.total)}</span>
-                            <span className="block text-[10px] text-amber-400 font-semibold">{q.status}</span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Footer de Acciones: Editar, Eliminar, Nueva Cotización y Nuevo Evento */}
-              <div className="p-6 bg-[#05080F]/90 backdrop-blur-md border-t border-gold/15 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setClientToEdit(selectedClientDetail);
-                      setIsAddModalOpen(true);
-                    }}
-                    className="px-5 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider text-gold hover:bg-gold/10 border border-gold/30 flex items-center gap-1.5 transition-colors"
-                  >
-                    <MaterialIcon name="edit" size={14} />
-                    <span>Editar Cliente</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setDeleteConfirmClient(selectedClientDetail)}
-                    className="px-5 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider text-red-400 hover:bg-red-500/15 border border-red-500/30 flex items-center gap-1.5 transition-colors"
-                  >
-                    <MaterialIcon name="delete" size={14} />
-                    <span>Eliminar Cliente</span>
-                  </button>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <GoldButton
-                    variant="outline"
-                    onClick={() => {
-                      setQuickEventForm({
-                        title: `${selectedClientDetail.eventInterest || 'Celebración'} - ${selectedClientDetail.name}`,
-                        date: new Date().toISOString().split('T')[0],
-                        location: selectedClientDetail.city || '',
-                        theme: selectedClientDetail.eventInterest || 'Boda',
-                        guestCount: '120',
-                        budget: String(selectedClientDetail.budgetEstimate || 150000),
-                        notes: ''
-                      });
-                      setQuickEventOpen(true);
-                    }}
-                    className="px-5 py-2.5 text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5"
-                  >
-                    <MaterialIcon name="auto_awesome" size={14} />
-                    <span>Nuevo Evento</span>
-                  </GoldButton>
-
-                  <GoldButton
-                    onClick={() => {
-                      setQuickQuoteForm({
-                        eventType: selectedClientDetail.eventInterest || 'Boda',
-                        eventDate: new Date().toISOString().split('T')[0],
-                        description: 'Decoración Integral & Diseño Floral',
-                        amount: String(selectedClientDetail.budgetEstimate || 150000)
-                      });
-                      setQuickQuoteOpen(true);
-                    }}
-                    className="px-6 py-2.5 text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5 shadow-md shadow-gold/20"
-                  >
-                    <MaterialIcon name="description" size={14} />
-                    <span>Nueva Cotización</span>
-                  </GoldButton>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setDeleteConfirmClient(selectedClientDetail)}
+                  className="py-2 px-3 rounded-2xl bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-600 flex items-center justify-center gap-1.5"
+                >
+                  <Icons.Trash2 size={13} />
+                  <span>Eliminar</span>
+                </button>
               </div>
             </div>
           </div>
