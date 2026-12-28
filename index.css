@@ -1,0 +1,373 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  scroll-behavior: smooth;
+}
+
+*,
+::before,
+::after {
+  border-color: rgba(197, 160, 89, 0.14);
+}
+
+html.light *,
+html.light ::before,
+html.light ::after,
+html[data-theme="light"] *,
+html[data-theme="light"] ::before,
+html[data-theme="light"] ::after {
+  border-color: rgba(197, 160, 89, 0.22);
+}
+
+/* Transición suave entre páginas (Landing <-> Login <-> Dashboard) */
+@keyframes pageFadeTransition {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.page-transition-enter {
+  animation: pageFadeTransition 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Google Material Design 3 Symbols (Filled) */
+.material-symbols-rounded {
+  font-family: 'Material Symbols Rounded';
+  font-weight: normal;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+/* Efecto recuerdo: las puntas y bordes se desvanecen suavemente */
+.memory-fade-mask {
+  mask-image: radial-gradient(ellipse 90% 88% at 50% 50%, black 50%, rgba(0, 0, 0, 0.7) 75%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 90% 88% at 50% 50%, black 50%, rgba(0, 0, 0, 0.7) 75%, transparent 100%);
+}
+
+.memory-vignette {
+  background: radial-gradient(circle at center, transparent 35%, rgba(5, 8, 15, 0.5) 70%, rgba(5, 8, 15, 0.95) 100%);
+}
+
+/* Contenedor del carrusel con desvanecimiento lateral como recuerdos emergiendo */
+.carousel-fog-mask {
+  mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+}
+
+/* Header con fondo desvanecido y blur progresivo */
+.header-blur-fade {
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  mask-image: linear-gradient(to bottom, black 0%, rgba(0, 0, 0, 0.88) 45%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, black 0%, rgba(0, 0, 0, 0.88) 45%, transparent 100%);
+  background: linear-gradient(
+    to bottom,
+    rgba(5, 8, 15, 0.85) 0%,
+    rgba(5, 8, 15, 0.45) 55%,
+    rgba(5, 8, 15, 0) 100%
+  );
+}
+
+html.light .header-blur-fade,
+html[data-theme="light"] .header-blur-fade {
+  background: linear-gradient(
+    to bottom,
+    rgba(248, 250, 252, 0.9) 0%,
+    rgba(248, 250, 252, 0.5) 55%,
+    rgba(248, 250, 252, 0) 100%
+  );
+}
+
+/* Brillo etéreo dorado */
+.memory-glow {
+  box-shadow: 0 10px 40px -10px rgba(197, 160, 89, 0.35), 0 0 20px 2px rgba(197, 160, 89, 0.15);
+}
+
+/* Animación sutil de respiración o aura */
+@keyframes memoryPulse {
+  0%, 100% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.015);
+  }
+}
+
+.border{
+border-color: #ffd70036 !important; 
+}
+
+.bordernormal{
+
+  border-color: #c5a0594f !important;
+  }
+
+.animate-memory-pulse {
+  animation: memoryPulse 4s ease-in-out infinite;
+}
+
+/* Liquid Glass Modals & Surfaces */
+.liquid-modal-backdrop {
+  background-color: rgba(5, 8, 15, 0.88);
+  backdrop-filter: blur(28px) saturate(200%);
+  -webkit-backdrop-filter: blur(28px) saturate(200%);
+}
+
+.glass-input {
+  background-color: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(197, 160, 89, 0.15);
+  color: #F8FAFC;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.glass-input:focus {
+  border-color: rgba(197, 160, 89, 0.6);
+  background-color: rgba(197, 160, 89, 0.03);
+  box-shadow: 0 0 15px rgba(197, 160, 89, 0.15);
+}
+
+.glass-divider {
+  height: 1px;
+  background: linear-gradient(to right, transparent, rgba(197, 160, 89, 0.25), transparent);
+}
+
+/* Scrollbar Ultra-Delgado de Lujo: Fondo transparente y barra dorada sutil */
+::-webkit-scrollbar {
+  width: 3px;
+  height: 3px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent !important;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(197, 160, 89, 0.35) !important;
+  border-radius: 9999px;
+  transition: all 0.3s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(197, 160, 89, 0.75) !important;
+  box-shadow: 0 0 6px rgba(197, 160, 89, 0.5);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent !important;
+}
+
+/* Soporte Firefox */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(197, 160, 89, 0.35) transparent;
+}
+
+/* ==========================================================================
+   SISTEMA DE TEMA GLOBAL: MODO CLARO & MODO OSCURO EN TODA LA PÁGINA
+   ========================================================================== */
+
+/* Fondo del body y texto base según el tema */
+html.light body,
+html[data-theme="light"] body {
+  background-color: #F8FAFC !important;
+  color: #0F172A !important;
+}
+
+html.dark body,
+html[data-theme="dark"] body {
+  background-color: #05080F !important;
+  color: #F8FAFC !important;
+}
+
+/* Fondos oscuros convertidos a claros en Light Mode */
+html.light .bg-\[\#05080F\],
+html[data-theme="light"] .bg-\[\#05080F\] {
+  background-color: #F8FAFC !important;
+}
+
+html.light .bg-\[\#05080F\]\/80,
+html[data-theme="light"] .bg-\[\#05080F\]\/80 {
+  background-color: rgba(255, 255, 255, 0.88) !important;
+}
+
+html.light .bg-\[\#05080F\]\/90,
+html[data-theme="light"] .bg-\[\#05080F\]\/90 {
+  background-color: rgba(255, 255, 255, 0.95) !important;
+}
+
+html.light .bg-\[\#04060c\],
+html[data-theme="light"] .bg-\[\#04060c\] {
+  background-color: #F1F5F9 !important;
+}
+
+html.light .bg-\[\#070c18\],
+html.light .bg-\[\#070c18\]\/95,
+html[data-theme="light"] .bg-\[\#070c18\],
+html[data-theme="light"] .bg-\[\#070c18\]\/95,
+html.light .bg-\[\#0a0f1d\],
+html[data-theme="light"] .bg-\[\#0a0f1d\],
+html.light .bg-\[\#070b14\],
+html[data-theme="light"] .bg-\[\#070b14\] {
+  background-color: rgba(255, 255, 255, 0.98) !important;
+}
+
+/* Liquid Glass en Modo Claro: Superficie marfil/blanco con resplandor dorado sutil */
+html.light .liquid-glass,
+html[data-theme="light"] .liquid-glass {
+  background: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: blur(20px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(190%) !important;
+  border: 1px solid rgba(197, 160, 89, 0.22) !important;
+  box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.05), 0 0 15px rgba(197, 160, 89, 0.08) !important;
+}
+
+html.light .liquid-glass:hover,
+html[data-theme="light"] .liquid-glass:hover {
+  border-color: rgba(197, 160, 89, 0.45) !important;
+  background: rgba(255, 255, 255, 0.98) !important;
+  box-shadow: 0 16px 40px -8px rgba(197, 160, 89, 0.16) !important;
+}
+
+/* Modales en Modo Claro */
+html.light .liquid-modal-backdrop,
+html[data-theme="light"] .liquid-modal-backdrop {
+  background-color: rgba(15, 23, 42, 0.65) !important;
+  backdrop-filter: blur(24px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
+}
+
+/* Inputs en Modo Claro */
+html.light .glass-input,
+html[data-theme="light"] .glass-input {
+  background-color: #FFFFFF !important;
+  border: 1px solid #CBD5E1 !important;
+  color: #0F172A !important;
+}
+
+html.light .glass-input:focus,
+html[data-theme="light"] .glass-input:focus {
+  border-color: #C5A059 !important;
+  background-color: #FFFFFF !important;
+  box-shadow: 0 0 12px rgba(197, 160, 89, 0.2) !important;
+}
+
+html.light .glass-input::placeholder,
+html[data-theme="light"] .glass-input::placeholder {
+  color: #94A3B8 !important;
+}
+
+/* Tipografía de Encabezados y Títulos en Modo Claro */
+html.light .luxury-font:not(.text-gold):not(.text-black):not(.text-amber-400),
+html[data-theme="light"] .luxury-font:not(.text-gold):not(.text-black):not(.text-amber-400) {
+  color: #0F172A !important;
+}
+
+html.light h1:not(.text-gold):not(.text-black):not([class*="text-amber"]):not([class*="text-emerald"]):not([class*="text-rose"]),
+html.light h2:not(.text-gold):not(.text-black):not([class*="text-amber"]):not([class*="text-emerald"]):not([class*="text-rose"]),
+html.light h3:not(.text-gold):not(.text-black):not([class*="text-amber"]):not([class*="text-emerald"]):not([class*="text-rose"]),
+html.light h4:not(.text-gold):not(.text-black):not([class*="text-amber"]):not([class*="text-emerald"]):not([class*="text-rose"]),
+html.light h5:not(.text-gold):not(.text-black):not([class*="text-amber"]):not([class*="text-emerald"]):not([class*="text-rose"]),
+html[data-theme="light"] h1:not(.text-gold):not(.text-black):not([class*="text-amber"]):not([class*="text-emerald"]):not([class*="text-rose"]),
+html[data-theme="light"] h2:not(.text-gold):not(.text-black):not([class*="text-amber"]):not([class*="text-emerald"]):not([class*="text-rose"]),
+html[data-theme="light"] h3:not(.text-gold):not(.text-black):not([class*="text-amber"]):not([class*="text-emerald"]):not([class*="text-rose"]),
+html[data-theme="light"] h4:not(.text-gold):not(.text-black):not([class*="text-amber"]):not([class*="text-emerald"]):not([class*="text-rose"]),
+html[data-theme="light"] h5:not(.text-gold):not(.text-black):not([class*="text-amber"]):not([class*="text-emerald"]):not([class*="text-rose"]) {
+  color: #0F172A !important;
+}
+
+/* Textos secundarios en Modo Claro */
+html.light p.text-slate-400,
+html.light span.text-slate-400,
+html.light p.text-slate-500,
+html.light span.text-slate-500,
+html[data-theme="light"] p.text-slate-400,
+html[data-theme="light"] span.text-slate-400,
+html[data-theme="light"] p.text-slate-500,
+html[data-theme="light"] span.text-slate-500 {
+  color: #475569 !important;
+}
+
+/* Enlaces del nav en Modo Claro */
+html.light nav a.text-slate-300,
+html[data-theme="light"] nav a.text-slate-300 {
+  color: #334155 !important;
+}
+
+html.light nav a.text-slate-300:hover,
+html[data-theme="light"] nav a.text-slate-300:hover {
+  color: #C5A059 !important;
+}
+
+/* Sub-capas y fondos suaves en modo claro */
+html.light .bg-white\/\[0\.025\],
+html.light .bg-white\/\[0\.02\],
+html.light .bg-white\/\[0\.03\],
+html.light .bg-white\/5,
+html[data-theme="light"] .bg-white\/\[0\.025\],
+html[data-theme="light"] .bg-white\/\[0\.02\],
+html[data-theme="light"] .bg-white\/\[0\.03\],
+html[data-theme="light"] .bg-white\/5 {
+  background-color: #F1F5F9 !important;
+}
+
+html.light .text-slate-100,
+html[data-theme="light"] .text-slate-100 {
+  color: #1E293B !important;
+}
+
+/* Bordes y divisores en modo claro */
+html.light .border-gold\/15,
+html.light .border-gold\/10,
+html.light .border-gold\/\[0\.08\],
+html[data-theme="light"] .border-gold\/15,
+html[data-theme="light"] .border-gold\/10,
+html[data-theme="light"] .border-gold\/\[0\.08\] {
+  border-color: rgba(197, 160, 89, 0.25) !important;
+}
+
+/* Menú de selección de lujo (LuxurySelect) */
+.luxury-select-menu {
+  background: rgba(7, 12, 24, 0.96);
+  backdrop-filter: blur(28px) saturate(200%);
+  -webkit-backdrop-filter: blur(28px) saturate(200%);
+  border: 1px solid rgba(197, 160, 89, 0.35);
+  box-shadow: 0 20px 50px -10px rgba(0, 0, 0, 0.75), 0 0 25px rgba(197, 160, 89, 0.12);
+}
+
+html.light .luxury-select-menu,
+html[data-theme="light"] .luxury-select-menu {
+  background: rgba(255, 255, 255, 0.98) !important;
+  border: 1px solid rgba(197, 160, 89, 0.4) !important;
+  box-shadow: 0 20px 50px -10px rgba(15, 23, 42, 0.15), 0 0 20px rgba(197, 160, 89, 0.1) !important;
+}
+
+html.light .luxury-select-option,
+html[data-theme="light"] .luxury-select-option {
+  color: #1E293B !important;
+}
+
+html.light .luxury-select-option:hover,
+html[data-theme="light"] .luxury-select-option:hover {
+  background-color: rgba(197, 160, 89, 0.12) !important;
+  color: #9A742E !important;
+}
+

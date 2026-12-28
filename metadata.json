@@ -1,0 +1,7 @@
+{
+  "name": "3B Decoraciones - Event Management",
+  "description": "A high-end, glassmorphic event management and decor platform with comprehensive logistics and AI-assisted planning.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
