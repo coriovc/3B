@@ -3254,37 +3254,38 @@ const Dashboard: React.FC = () => {
             </form>
           </div>
 
-          {/* Pills de acceso rápido */}
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
-            {quickNavPills.map((pill) => {
-              const active =
-                pill.path === '/dashboard'
-                  ? location.pathname === '/dashboard'
-                  : location.pathname.startsWith(pill.path);
-              return (
-                <button
-                  key={pill.id}
-                  onClick={() => navigate(pill.path)}
-                  className={`px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all duration-300 ${
-                    active ? shell.pillActive : shell.pillIdle
-                  }`}
-                >
-                  <SafeIcon name={pill.icon} size={13} />
-                  <span>{pill.label}</span>
-                </button>
-              );
-            })}
-            <button
-              onClick={() => navigate('/dashboard/ajustes')}
-              title="Más opciones"
-              className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-all ${shell.pillIdle}`}
+          {/* Accesos directos a HTML independientes + Toggle Claro/Oscuro */}
+          <div className="flex items-center justify-end gap-2.5 flex-wrap">
+            <a
+              href={
+                typeof window !== 'undefined' && window.location.pathname.startsWith('/3B')
+                  ? '/3B/calendario.html'
+                  : './calendario.html'
+              }
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all duration-300 hover:-translate-y-0.5 ${shell.pillIdle}`}
             >
-              <Icons.ChevronsRight size={14} />
-            </button>
-          </div>
+              <Icons.Calendar size={14} />
+              <span>Calendario Web</span>
+              <Icons.ExternalLink size={11} className="opacity-60" />
+            </a>
 
-          {/* Toggle Claro/Oscuro + CTA Principal */}
-          <div className="flex items-center justify-between sm:justify-end gap-2.5">
+            <a
+              href={
+                typeof window !== 'undefined' && window.location.pathname.startsWith('/3B')
+                  ? '/3B/despacho.html'
+                  : './despacho.html'
+              }
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all duration-300 hover:-translate-y-0.5 ${shell.pillIdle}`}
+            >
+              <Icons.ClipboardCheck size={14} />
+              <span>Despacho Almacén</span>
+              <Icons.ExternalLink size={11} className="opacity-60" />
+            </a>
+
             <button
               onClick={() => setIsDarkBento((prev) => !prev)}
               title={isDarkBento ? 'Cambiar a modo crema claro' : 'Cambiar a modo oscuro'}
@@ -3304,14 +3305,6 @@ const Dashboard: React.FC = () => {
               >
                 <Icons.Moon size={14} />
               </span>
-            </button>
-
-            <button
-              onClick={() => navigate('/dashboard/events/new')}
-              className={`px-5 py-2.5 rounded-full text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition-all duration-300 hover:scale-[1.03] active:scale-[0.97] ${shell.pillActive}`}
-            >
-              <Icons.Plus size={14} />
-              <span>Nuevo Evento</span>
             </button>
           </div>
         </header>
